@@ -17,8 +17,8 @@ import {
 export type ReminderLead = 5 | 15;
 
 const KEYS = {
-  schedule: "qtarirfr:schedule:v1",
-  holidays: "qtarirfr:holidays:v1",
+  schedule: "qtarirfr:schedule:v2",
+  holidays: "qtarirfr:holidays:v2",
   reminders: "qtarirfr:reminders:v1",
   reminderLead: "qtarirfr:reminder-lead:v1",
 };
