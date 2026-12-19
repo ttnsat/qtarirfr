@@ -44,7 +44,7 @@ export function StatusPill({ code }: { code: string }) {
   const special = code === "B";
   const backgroundColor = daily ? C.tealSoft : special ? C.goldSoft : "#E8EEF7";
   const color = daily ? C.teal : special ? "#936B11" : C.navySoft;
-  return <View style={{ backgroundColor, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 }}><Text style={{ color, fontWeight: "900", fontSize: 14 }}>{code === "-" ? "كل يوم" : code}</Text></View>;
+  return <View style={{ backgroundColor, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 }}><Text style={{ color, fontWeight: "900", fontSize: 14 }}>{code === "-" ? "كل يوم" : code === "A" ? "غير مبرمج في العطل" : "الأحد والعطل فقط"}</Text></View>;
 }
 
 export function EmptyDataCard({ onImport }: { onImport: () => void }) {
@@ -67,13 +67,13 @@ export function EmptyDataCard({ onImport }: { onImport: () => void }) {
 export function TripCard({ summary, expanded, onPress }: { summary: TripSummary; expanded: boolean; onPress: () => void }) {
   const { trip, startStation, endStation, startTime, endTime, duration } = summary;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ backgroundColor: C.white, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: pressed ? C.teal : C.border, opacity: pressed ? 0.92 : 1, marginBottom: 11 })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ backgroundColor: C.white, borderRadius: 18, padding: 11, borderWidth: 1, borderColor: pressed ? C.teal : C.border, opacity: pressed ? 0.92 : 1, marginBottom: 8 })}>
       <View style={{ flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "flex-start" }}>
         <View style={{ alignItems: "flex-end", flex: 1 }}>
           <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 8 }}><Text style={{ color: C.ink, fontSize: 16, fontWeight: "900" }}>قطار {trip.trainNumber}</Text><StatusPill code={trip.serviceCode} /></View>
           <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>{startStation.ar} · {endStation.ar}</Text>
         </View>
-        <View style={{ alignItems: "flex-start", marginLeft: 10 }}><Text style={{ color: C.navy, fontSize: 29, fontWeight: "900", fontVariant: ["tabular-nums"] }}>{startTime}</Text><Text style={{ color: C.muted, fontSize: 12 }}>{duration}</Text></View>
+        <View style={{ alignItems: "flex-start", marginLeft: 10 }}><Text style={{ color: C.navy, fontSize: 24, fontWeight: "900", fontVariant: ["tabular-nums"] }}>{startTime}</Text><Text style={{ color: C.muted, fontSize: 12 }}>{duration}</Text></View>
       </View>
       <View style={{ flexDirection: "row-reverse", alignItems: "center", marginTop: 15, gap: 7 }}>
         <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: C.teal }} /><View style={{ height: 1, backgroundColor: C.border, flex: 1 }} /><MaterialCommunityIcons name="train" size={18} color={C.teal} /><View style={{ height: 1, backgroundColor: C.border, flex: 1 }} /><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: C.gold }} />
