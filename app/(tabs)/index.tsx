@@ -1,1 +1,93 @@
-\nimport { MaterialCommunityIcons } from "@expo/vector-icons";\nimport * as ImagePicker from "expo-image-picker";\nimport AsyncStorage from "@react-native-async-storage/async-storage";\nimport { useEffect, useMemo, useState } from "react";\nimport { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";\nimport { StatusBar } from "expo-status-bar";\nimport { C, LogoMark, SectionHeading } from "@/components/rail-ui";\nimport { ScreenContainer } from "@/components/screen-container";\nimport { useScheduleStore } from "@/lib/local-store";\nimport { STATIONS, isHolidayOrSunday, isTripOperating, parseTime, shortDateLabel, type Direction } from "@/lib/schedule";\n\ntype Ticket={id:string;date:string;month:string;direction:Direction;station:string;train:string;price:number;image:string};\nconst KEY="qtarirfr:tickets:v1";\n\n\nexport default function HomeScreen(){\n const {schedule,holidays,ready}=useScheduleStore();\n const [direction,setDirection]=useState<Direction>("to-gobaa");\n const [station,setStation]=useState(0);\n const [now,setNow]=useState(new Date());\n const [tickets,setTickets]=useState<Ticket[]>([]);\n const [prices,setPrices]=useState<Record<string,string>>({});\n useEffect(()=>{const t=setInterval(()=>setNow(new Date()),5000);AsyncStorage.getItem(KEY).then(v=>{if(v)try{setTickets(JSON.parse(v))}catch{}});return()=>clearInterval(t)},[]);\n const holiday=isHolidayOrSunday(now,holidays);\n const nowMin=now.getHours()*60+now.getMinutes();\n const rows=useMemo(()=>{if(!ready)return[];return schedule.trips.filter(t=>t.direction===direction).map(trip=>{\n   // times[] always follows STATIONS order; direction changes travel order, not array indexes.\n   const idx=station;\n   const time=trip.times[idx]||""; const mins=parseTime(time)??9999;\n   const endIdx=direction==="to-gobaa"?9:0; const endMins=parseTime(trip.times[endIdx]||"")??mins;\n   return {trip,time,mins,operating:isTripOperating(trip,now,holidays),duration:Math.max(0,endMins-mins),endTime:trip.times[endIdx]||""};\n }).sort((a,b)=>a.mins-b.mins)},[ready,schedule,direction,station,now,holidays]);\n const nextId=rows.find(r=>r.operating&&r.mins>=nowMin)?.trip.id;\n async function saveTicket(row:any,fromCamera:boolean){\n   const perm=fromCamera?await ImagePicker.requestCameraPermissionsAsync():await ImagePicker.requestMediaLibraryPermissionsAsync();\n   if(!perm.granted){Alert.alert("الإذن لازم","اسمح بالكاميرا ولا التصاور باش تخزن التذكرة");return}\n   const res=fromCamera?await ImagePicker.launchCameraAsync({base64:true,quality:0.45}):await ImagePicker.launchImageLibraryAsync({base64:true,quality:0.45,mediaTypes:["images"]});\n   if(res.canceled||!res.assets[0]?.base64)return;\n   const d=new Date();const rec:Ticket={id:String(Date.now()),date:d.toISOString().slice(0,10),month:d.toISOString().slice(0,7),direction,station:STATIONS[station].ar,train:row.trip.trainNumber,price:parseFloat((prices[row.trip.id]||"0").replace(",","."))||0,image:"data:image/jpeg;base64,"+res.assets[0].base64};\n   const next=[rec,...tickets];setTickets(next);await AsyncStorage.setItem(KEY,JSON.stringify(next));Alert.alert("تخزنت","تصويرة التذكرة تخزنت في التلفون");\n{(()=>{const col=(dir:string)=>{const list=tripsFor(dir as any).filter((t:any)=>isOperating(t,now)).map((t:any)=>{const mins=toMinutes(t.times[0]);const endMins=toMinutes(t.times[9]);return{t,mins,endMins,duration:endMins-mins};});const nextIdx=list.findIndex((r:any)=>r.mins>=nowMin);return list.map((row:any,idx:number)=>{const past=operating&&row.mins<nowMin;const isNext=idx===nextIdx;const running=past&&nowMin<=row.mins+row.duration;const arrived=nowMin>row.mins+row.duration;return <View key={dir+row.t.trainNumber} style={{backgroundColor:isNext?"#FFE8CC":running?"#C8EFD4":past?"#E7E7E7":C.white,borderRadius:18,padding:10,marginBottom:10,borderWidth:isNext?2:0,borderColor:"#F59E0B"}}>\n<Text style={{fontSize:22,fontWeight:"900",color:C.ink,textAlign:"center"}}>{fmt(row.mins)}</Text>\n<Text style={{fontWeight:"800",color:C.ink,textAlign:"center",marginTop:2}}>قطار {row.t.trainNumber}{isNext?" · الجاي":running?" · يمشي توّا":arrived?" · وصل":""}</Text>\n<Text style={{color:C.muted,fontSize:12,textAlign:"center",marginTop:2}}>الوصول {fmt(row.endMins)} · المدة {row.duration} دقيقة</Text>\n<Text style={{color:C.muted,fontSize:12,textAlign:"center"}}>{row.t.serviceCode==="A"?"غير مبرمج في العطل":row.t.serviceCode==="B"?"الأحد والعطل برك":"كل يوم"}</Text>\n<Pressable onPress={()=>saveTicket(row,true)} style={{backgroundColor:C.ink,borderRadius:12,paddingVertical:8,alignItems:"center",marginTop:8}}><Text style={{color:"white",fontWeight:"800",fontSize:13}}>📷 صوّر التذكرة</Text></Pressable>\n</View>;});};\nreturn <View>\n<Text style={{fontSize:22,fontWeight:"900",color:C.ink,textAlign:"right"}}>الجدول الكامل</Text>\n<View style={{flexDirection:"row-reverse",gap:10,marginTop:10}}>\n<View style={{flex:1}}><Text style={{fontWeight:"900",textAlign:"center",color:"#B91C1C",marginBottom:8}}>تونس ← القباعة</Text>{col("toGobaa")}</View>\n<View style={{flex:1}}><Text style={{fontWeight:"900",textAlign:"center",color:"#1D4ED8",marginBottom:8}}>القباعة ← تونس</Text>{col("toTunis")}</View>\n</View></View>;})()}\n  </View>\n  <Text style={{textAlign:"right",color:C.muted,fontSize:12,marginTop:18}}>Product by Tarek Ayari</Text>\n </ScrollView></ScreenContainer>);\n}\n
+
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect, useMemo, useState } from "react";
+import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { C, LogoMark, SectionHeading } from "@/components/rail-ui";
+import { ScreenContainer } from "@/components/screen-container";
+import { useScheduleStore } from "@/lib/local-store";
+import { STATIONS, isHolidayOrSunday, isTripOperating, parseTime, shortDateLabel, type Direction } from "@/lib/schedule";
+
+type Ticket={id:string;date:string;month:string;direction:Direction;station:string;train:string;price:number;image:string};
+const KEY="qtarirfr:tickets:v1";
+
+
+export default function HomeScreen(){
+ const {schedule,holidays,ready}=useScheduleStore();
+ const [direction,setDirection]=useState<Direction>("to-gobaa");
+ const [station,setStation]=useState(0);
+ const [now,setNow]=useState(new Date());
+ const [tickets,setTickets]=useState<Ticket[]>([]);
+ const [prices,setPrices]=useState<Record<string,string>>({});
+ useEffect(()=>{const t=setInterval(()=>setNow(new Date()),5000);AsyncStorage.getItem(KEY).then(v=>{if(v)try{setTickets(JSON.parse(v))}catch{}});return()=>clearInterval(t)},[]);
+ const holiday=isHolidayOrSunday(now,holidays);
+ const nowMin=now.getHours()*60+now.getMinutes();
+ const makeRows=(dir:string)=>{if(!ready)return[];return schedule.trips.filter(t=>t.direction===dir).map(trip=>{
+   // times[] always follows STATIONS order; direction changes travel order, not array indexes.
+   const idx=dir==="to-gobaa"?0:9;
+   const time=trip.times[idx]||""; const mins=parseTime(time)??9999;
+   const endIdx=dir==="to-gobaa"?9:0; const endMins=parseTime(trip.times[endIdx]||"")??mins;
+   return {trip,time,mins,operating:isTripOperating(trip,now,holidays),duration:Math.max(0,endMins-mins),endTime:trip.times[endIdx]||""};
+ }).sort((a,b)=>a.mins-b.mins)};
+const rowsG=makeRows("to-gobaa"),rowsT=makeRows("to-tunis");
+const nextG=rowsG.find((r:any)=>r.operating&&r.mins>=nowMin)?.trip.id;
+const nextT=rowsT.find((r:any)=>r.operating&&r.mins>=nowMin)?.trip.id;
+ async function saveTicket(row:any,fromCamera:boolean){
+   const perm=fromCamera?await ImagePicker.requestCameraPermissionsAsync():await ImagePicker.requestMediaLibraryPermissionsAsync();
+   if(!perm.granted){Alert.alert("الإذن لازم","اسمح بالكاميرا ولا التصاور باش تخزن التذكرة");return}
+   const res=fromCamera?await ImagePicker.launchCameraAsync({base64:true,quality:0.45}):await ImagePicker.launchImageLibraryAsync({base64:true,quality:0.45,mediaTypes:["images"]});
+   if(res.canceled||!res.assets[0]?.base64)return;
+   const d=new Date();const rec:Ticket={id:String(Date.now()),date:d.toISOString().slice(0,10),month:d.toISOString().slice(0,7),direction,station:STATIONS[station].ar,train:row.trip.trainNumber,price:parseFloat((prices[row.trip.id]||"0").replace(",","."))||0,image:"data:image/jpeg;base64,"+res.assets[0].base64};
+   const next=[rec,...tickets];setTickets(next);await AsyncStorage.setItem(KEY,JSON.stringify(next));Alert.alert("تخزنت","تصويرة التذكرة تخزنت في التلفون");
+ }
+ const total=tickets.reduce((s,t)=>s+(t.price||0),0);
+ const byMonth=Object.entries(tickets.reduce((a:any,t)=>{a[t.month]=(a[t.month]||0)+1;return a},{}));
+ const byDir=tickets.filter(t=>t.direction==="to-gobaa").length;
+const col=(list:any[],dir:string,nextId:any,title:string,color:string)=>(<View style={{flex:1}}><Text style={{fontWeight:"900",textAlign:"center",color,marginBottom:8,fontSize:15}}>{title}</Text>
+  {list.map(row=>{const past=row.operating&&row.mins<nowMin;const isNext=row.trip.id===nextId;const ticket=tickets.find(t=>t.train===row.trip.trainNumber&&t.date===now.toISOString().slice(0,10));
+   return(<View key={row.trip.id} style={{backgroundColor:isNext?"#FFE8CC":past&&nowMin<=row.mins+row.duration?"#C8EFD4":past?"#E7E7E7":C.white,opacity:row.operating?1:0.35,borderRadius:14,padding:11,borderWidth:isNext?2:1,borderColor:isNext?C.teal:C.border,marginBottom:8}}>
+    <View style={{flexDirection:"row-reverse",justifyContent:"space-between",alignItems:"center"}}>
+     <View style={{alignItems:"flex-end"}}><Text style={{color:C.ink,fontSize:15,fontWeight:"900"}}>قطار {row.trip.trainNumber}{isNext?" · الجاي":""}{past?" · خرج":""}</Text>
+     <Text style={{color:C.muted,fontSize:11,marginTop:2}}>{row.trip.serviceCode==="-"?"كل يوم":row.trip.serviceCode==="A"?"غير مبرمج في العطل":"الأحد والعطل فقط"}</Text></View>
+     <View style={{alignItems:"flex-start"}}><Text style={{color:C.navy,fontSize:24,fontWeight:"900"}}>{row.time}</Text><Text style={{color:C.muted,fontSize:11}}>الوصول {row.endTime} · المدة {row.duration} دقيقة</Text></View></View>
+    {(()=>{const route=dir==="to-gobaa"?[0,1,2,3,4,5,6,7,8,9]:[9,8,7,6,5,4,3,2,1,0];
+     const stops=route.map(i=>({station:i,sec:(parseTime(row.trip.times[i])??-1)*60}));
+     const ns=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
+     let live="";const first=stops[0],last=stops[9];
+     if(row.operating&&first.sec>=0&&last.sec>=0&&ns>=first.sec){
+      if(ns>last.sec)live="وصل إلى "+STATIONS[last.station].ar;
+      else {
+       const atStop=stops.find(stop=>ns>=stop.sec&&ns<stop.sec+60);
+       if(atStop)live="القطار متوقف الآن في محطة "+STATIONS[atStop.station].ar;
+       else {const k=stops.findIndex((stop,i)=>i<9&&ns>=stop.sec&&ns<stops[i+1].sec);
+        if(k>=0){const next=stops[k+1];live="القطار توّا بين "+STATIONS[stops[k].station].ar+" و "+STATIONS[next.station].ar+" · يوصل "+STATIONS[next.station].ar+" بعد "+Math.ceil((next.sec-ns)/60)+" دقيقة";}
+       }
+      }
+     }
+     return(<View style={{flexDirection:"row-reverse",gap:7,marginTop:9,alignItems:"center"}}>
+     {live?<View style={{flex:1,flexDirection:"row-reverse",gap:6,alignItems:"center",backgroundColor:dir==="to-gobaa"?"#6B7F94":"#E9EBEC",borderWidth:1,borderColor:dir==="to-gobaa"?"#42566B":"#8A9299",borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="train" size={17} color={dir==="to-gobaa"?"#fff":"#4A5560"}/><Text style={{flex:1,color:dir==="to-gobaa"?"#fff":C.ink,fontSize:12,fontWeight:"900",textAlign:"right"}}>{live}</Text></View>
+ :null}
+     <Pressable onPress={()=>saveTicket(row,true)} style={{flexDirection:"row-reverse",gap:5,alignItems:"center",backgroundColor:C.navy,borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="camera" size={16} color="#fff"/><Text style={{color:"#fff",fontSize:12,fontWeight:"800"}}>صور التذكرة</Text></Pressable>
+
+     {ticket?<Image source={{uri:ticket.image}} style={{width:44,height:44,borderRadius:8}}/>:null}
+    </View>)})()}</View>)})}
+</View>);
+ return(<ScreenContainer containerClassName="bg-[#F6F3ED]" safeAreaClassName="bg-[#F6F3ED]" edges={["top","left","right"]}><StatusBar style="dark"/>
+ <ScrollView contentContainerStyle={{paddingHorizontal:14,paddingBottom:30,direction:"rtl"}} showsVerticalScrollIndicator={false}>
+  <View style={{paddingTop:12,paddingBottom:12,flexDirection:"row-reverse",alignItems:"center",justifyContent:"space-between"}}>
+   <View style={{flexDirection:"row-reverse",alignItems:"center",gap:10}}><LogoMark small/><View><Text style={{color:C.navy,fontSize:22,fontWeight:"900",textAlign:"right"}}>RFR Ligne D</Text><Text style={{color:C.muted,fontSize:11,textAlign:"right"}}>RFR تونس · بلا انترنت</Text></View></View>
+   <Text style={{color:C.navy,fontSize:20,fontWeight:"900"}}>{String(now.getHours()).padStart(2,"0")}:{String(now.getMinutes()).padStart(2,"0")}</Text></View>
+  <Text style={{color:C.muted,fontSize:12,textAlign:"right",marginBottom:10}}>{shortDateLabel(now)}{holiday?" · الأحد / عطلة":""}</Text>
+<View style={{flexDirection:"row-reverse",gap:10}}>{col(rowsG,"to-gobaa",nextG,"تونس ← القباعة","#B91C1C")}{col(rowsT,"to-tunis",nextT,"القباعة ← تونس","#1D4ED8")}</View>
+  <SectionHeading title="إحصائيات التذاكر" detail={`${tickets.length} تذكرة`}/>
+  <View style={{backgroundColor:C.white,borderRadius:14,padding:13,borderWidth:1,borderColor:C.border,gap:6}}>
+   <Text style={{textAlign:"right",color:C.ink}}>المجموع: {total.toFixed(3)} دينار</Text>
+   <Text style={{textAlign:"right",color:C.ink}}>تونس ← القباعة: {byDir} · القباعة ← تونس: {tickets.length-byDir}</Text>
+   {byMonth.map(([m,n]:any)=><Text key={m} style={{textAlign:"right",color:C.muted}}>{m}: {n} تذكرة</Text>)}
+   {tickets.slice(0,10).map(t=><View key={t.id} style={{flexDirection:"row-reverse",gap:9,alignItems:"center"}}><Image source={{uri:t.image}} style={{width:52,height:52,borderRadius:9}}/><Text style={{color:C.ink,fontSize:12,textAlign:"right"}}>{t.date} · قطار {t.train} · {t.station}{t.price?` · ${t.price} دينار`:""}</Text></View>)}
+  </View>
+  <Text style={{textAlign:"right",color:C.muted,fontSize:12,marginTop:18}}>Product by Tarek Ayari</Text>
+ </ScrollView></ScreenContainer>);
+}

@@ -33,7 +33,12 @@ export default function Simulator({trips=[],holidays=[]}:any){
   }
   return out;
  },[trips,holidays,now]);
- const W=width,H=Math.max(520,height-218);
+ const [sel,setSel]=useState<number|null>(null);
+const nowM=now.getHours()*60+now.getMinutes();
+const nextAt=(st:number,dir:string)=>{let best:any=null;for(const tr of trips){if(tr.direction!==dir)continue;if(!isTripOperating(tr,now,holidays))continue;const tm=tr.times[st];if(!tm)continue;const m=Number(tm.slice(0,2))*60+Number(tm.slice(3,5));if(m>=nowM&&(!best||m<best.m))best={m,time:tm,num:tr.trainNumber};}return best;};
+const nextTunis=nextAt(0,"to-gobaa"),nextGobaa=nextAt(9,"to-tunis");
+const selT=sel===null?null:nextAt(sel,"to-tunis"),selG=sel===null?null:nextAt(sel,"to-gobaa");
+const W=width,H=Math.max(520,height-218);
  const p0={x:W-58,y:24},p1={x:58,y:H-24};const bw=trains.length<=2?128:trains.length===3?118:108;const bf=trains.length<=2?16:trains.length===3?15:14;const sf=trains.length<=3?12:11;
  const dx=p1.x-p0.x,dy=p1.y-p0.y;
  const len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)*180/Math.PI;
@@ -73,7 +78,11 @@ export default function Simulator({trips=[],holidays=[]}:any){
       <Text style={{textAlign:"center",fontSize:sf,paddingBottom:6,paddingHorizontal:4}}>{tr.status}</Text>
      </View>})}
    </View>
-   {trains.length===0?<Text style={{position:"absolute",top:H/2,alignSelf:"center",fontWeight:"800",color:"#64748B"}}>لا قطار يمشي الآن</Text>:null}
+   {ST.map((name,i)=>{const pp=pt(i);return <Pressable key={"tap"+i} onPress={()=>setSel(sel===i?null:i)} style={{position:"absolute",left:pp.x-42,top:pp.y-20,width:84,height:40}}/>;})}
+{nextTunis?<View style={{position:"absolute",right:8,top:6,backgroundColor:"#FFE8CC",borderRadius:14,paddingHorizontal:10,paddingVertical:5,borderWidth:1,borderColor:"#F59E0B"}}><Text style={{fontWeight:"900",color:"#7C2D12",fontSize:13}}>الجاي من تونس {nextTunis.time} · {nextTunis.num}</Text></View>:null}
+{nextGobaa?<View style={{position:"absolute",left:8,bottom:8,backgroundColor:"#FFE8CC",borderRadius:14,paddingHorizontal:10,paddingVertical:5,borderWidth:1,borderColor:"#F59E0B"}}><Text style={{fontWeight:"900",color:"#7C2D12",fontSize:13}}>الجاي من القباعة المدينة {nextGobaa.time} · {nextGobaa.num}</Text></View>:null}
+{sel!==null?<View style={{position:"absolute",right:8,top:44,width:200,backgroundColor:"#fff",borderRadius:16,padding:10,borderWidth:2,borderColor:"#1D4ED8"}}><Text style={{fontWeight:"900",fontSize:15,color:"#1E3A8A",textAlign:"center"}}>{ST[sel]}</Text><Text style={{fontSize:13,marginTop:4,textAlign:"right"}}>إلى تونس: {sel===0?"—":selT?selT.time+" · قطار "+selT.num:"كمّل اليوم"}</Text><Text style={{fontSize:13,marginTop:2,textAlign:"right"}}>إلى القباعة: {sel===9?"—":selG?selG.time+" · قطار "+selG.num:"كمّل اليوم"}</Text></View>:null}
+{trains.length===0?<Text style={{position:"absolute",top:H/2,alignSelf:"center",fontWeight:"800",color:"#64748B"}}>لا قطار يمشي الآن</Text>:null}
   </View>
  </View>;
 }
