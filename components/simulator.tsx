@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useState} from "react";
 import {View,Text,useWindowDimensions} from "react-native";
+import {isTripOperating} from "@/lib/schedule";
 const ST=["تونس","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة المدينة"];
 const mins=(s:string)=>{const[a,b]=s.split(":").map(Number);return a*60+b};
 export default function Simulator({trips=[],holidays=[]}:any){
@@ -7,25 +8,27 @@ export default function Simulator({trips=[],holidays=[]}:any){
  const[now,setNow]=useState(new Date());
  useEffect(()=>{const id=setInterval(()=>setNow(new Date()),15000);return()=>clearInterval(id)},[]);
  const trains=useMemo(()=>{
-  const iso=now.toISOString().slice(0,10);
-  const off=now.getDay()===0||holidays.some((h:any)=>h.date===iso);
   const t=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
   const out:any[]=[];
   for(const tr of trips){
-   if(tr.serviceCode==="A"&&off)continue;
-   if(tr.serviceCode==="B"&&!off)continue;
-   const toTunis=tr.direction!=="to-gobaa";
-   const stops=tr.times.map((s:string,i:number)=>({m:mins(s),idx:toTunis?9-i:i}));
+   if(!isTripOperating(tr,now,holidays))continue;
+   const toTunis=tr.direction==="to-tunis";
+   // Reverse the whole route for Tunis-bound trains so time always increases.
+   const route=toTunis?[...tr.times].reverse():tr.times;
+   const stops=route.map((value:string,i:number)=>({m:mins(value),idx:toTunis?9-i:i}));
    if(t<stops[0].m||t>stops[9].m)continue;
-   let pos=stops[9].idx,status="",stopped=false;
-   for(let i=0;i<9;i++){const a=stops[i],b=stops[i+1];
-    if(t>=a.m&&t<=b.m){
-     const f=b.m===a.m?0:(t-a.m)/(b.m-a.m);
-     pos=a.idx+(b.idx-a.idx)*f;
-     if(Math.abs(t-a.m)<=0.75){stopped=true;status="متوقف الآن في محطة "+ST[a.idx]}
-     else if(Math.abs(t-b.m)<=0.75){stopped=true;status="متوقف الآن في محطة "+ST[b.idx]}
-     else status="بين "+ST[a.idx]+" و"+ST[b.idx];
-     break}}
+   let pos=stops[0].idx,status="",stopped=false;
+   const atStop=stops.find(stop=>t>=stop.m&&t<stop.m+1);
+   if(atStop){
+    pos=atStop.idx;stopped=true;status="متوقف الآن في محطة "+ST[atStop.idx];
+   }else{
+    for(let i=0;i<9;i++){const a=stops[i],b=stops[i+1];
+     if(t>=a.m&&t<b.m){
+      const f=b.m===a.m?0:(t-a.m)/(b.m-a.m);
+      pos=a.idx+(b.idx-a.idx)*f;
+      status="بين "+ST[a.idx]+" و"+ST[b.idx];
+      break}}
+   }
    out.push({num:tr.trainNumber,toTunis,pos,status,stopped});
   }
   return out;
