@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from "react";
-import {View,Text,useWindowDimensions} from "react-native";
+import {View,Text,Pressable,useWindowDimensions} from "react-native";
 import {isTripOperating} from "@/lib/schedule";
 const ST=["تونس","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة المدينة"];
 const mins=(s:string)=>{const[a,b]=s.split(":").map(Number);return a*60+b};
