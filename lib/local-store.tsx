@@ -73,7 +73,7 @@ async function configureNextReminder(schedule: SchedulePayload, holidays: Holida
   if (triggerDate.getTime() <= Date.now()) return false;
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: "قطاري: الرحلة تقترب",
+      title: "RFR Ligne D: الرحلة تقترب",
       body: `القطار ${best.train} ينطلق بعد ${lead} دقيقة.`,
       sound: "default",
     },

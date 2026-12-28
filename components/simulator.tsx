@@ -1,39 +1,78 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
-import { C } from "@/components/rail-ui";
-import { STATIONS, isTripOperating, parseTime } from "@/lib/schedule";
-
-const PTS = [[88,2],[96,16],[76,22],[64,27],[51,36],[39,50],[28,61],[19,74],[14,83],[5,96]];
-export function Simulator({trips,holidays}:any){
- const [now,setNow]=useState(new Date());
- const [w,setW]=useState(340);
- useEffect(()=>{const t=setInterval(()=>setNow(new Date()),1000);return()=>clearInterval(t)},[]);
- const H=540, nowSec=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
- const xy=(i:number)=>[PTS[i][0]/100*w, PTS[i][1]/100*H];
- const trains=trips.filter((t:any)=>isTripOperating(t,now,holidays)).map((t:any)=>{
-   const secs=t.times.map((x:string)=>{const m=parseTime(x);return m==null?null:m*60});
-   if(secs[0]==null||secs[9]==null||nowSec<secs[0]||nowSec>secs[9])return null;
-   let k=0; while(k<8 && secs[k+1]!=null && nowSec>secs[k+1])k++;
-   const a=secs[k],b=secs[k+1]; if(a==null||b==null||b<=a)return null;
-   const f=Math.min(1,Math.max(0,(nowSec-a)/(b-a)));
-   const si=t.direction==="to-gobaa"?k:9-k, ei=t.direction==="to-gobaa"?k+1:8-k;
-   const [x1,y1]=xy(si),[x2,y2]=xy(ei);
-   return {id:t.id,num:t.trainNumber,dir:t.direction,x:x1+(x2-x1)*f,y:y1+(y2-y1)*f,next:STATIONS[ei].ar,mins:Math.max(0,Math.ceil((b-nowSec)/60))};
- }).filter(Boolean);
- return(<View style={{backgroundColor:"#EDF1F4",borderWidth:1,borderColor:C.border,borderRadius:16,padding:10,marginBottom:12}}>
-  <Text style={{color:C.navy,fontSize:16,fontWeight:"900",textAlign:"right"}}>القطارات في السكة توّا</Text>
-  <Text style={{color:C.muted,fontSize:11,textAlign:"right",marginBottom:4}}>أزرق مائل للرمادي: تونس ← القباعة · أبيض مائل للرمادي: القباعة ← تونس</Text>
-  <View onLayout={e=>setW(e.nativeEvent.layout.width)} style={{height:H,position:"relative"}}>
-   {PTS.slice(0,9).map((_,i)=>{const [x1,y1]=xy(i),[x2,y2]=xy(i+1);const len=Math.hypot(x2-x1,y2-y1);const ang=Math.atan2(y2-y1,x2-x1)*180/Math.PI;
-     return(<View key={"seg"+i} style={{position:"absolute",left:x1,top:y1-3,width:len,height:6,borderRadius:3,backgroundColor:"#2E7CD6",transform:[{rotate:ang+"deg"}],transformOrigin:"left center"}}/>)})}
-   {STATIONS.map((st:any,i:number)=>{const [x,y]=xy(i);const right=x>w*0.55;
-     return(<View key={st.id} style={{position:"absolute",left:x-7,top:y-7,width:14,height:14,borderRadius:7,backgroundColor:"#fff",borderWidth:2,borderColor:"#2E7CD6"}}>
-       <Text style={{position:"absolute",top:-3,width:92,fontSize:11,fontWeight:"900",color:C.navy,textAlign:right?"right":"left",...(right?{right:18}:{left:18})}}>{st.ar}</Text></View>)})}
-   {trains.map((t:any)=>(<View key={t.id} style={{position:"absolute",left:t.x-17,top:t.y-17,alignItems:"center"}}>
-     <View style={{width:34,height:34,borderRadius:17,alignItems:"center",justifyContent:"center",backgroundColor:t.dir==="to-gobaa"?"#6B7F94":"#E9EBEC",borderWidth:2,borderColor:t.dir==="to-gobaa"?"#42566B":"#8A9299"}}>
-       <MaterialCommunityIcons name="train" size={20} color={t.dir==="to-gobaa"?"#fff":"#4A5560"}/></View>
-     <Text style={{fontSize:10,fontWeight:"900",color:C.navy,backgroundColor:"rgba(255,255,255,0.88)",borderRadius:6,paddingHorizontal:4,marginTop:2}}>{t.num} · {t.next} {t.mins}د</Text></View>))}
-   {trains.length===0?<Text style={{position:"absolute",top:H/2,alignSelf:"center",color:C.muted,fontWeight:"800"}}>ما فما حتى قطار في السكة توّا</Text>:null}
-  </View></View>);
+import React,{useEffect,useMemo,useState} from "react";
+import {View,Text,useWindowDimensions} from "react-native";
+const ST=["تونس","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة المدينة"];
+const mins=(s:string)=>{const[a,b]=s.split(":").map(Number);return a*60+b};
+export default function Simulator({trips=[],holidays=[]}:any){
+ const{width,height}=useWindowDimensions();
+ const[now,setNow]=useState(new Date());
+ useEffect(()=>{const id=setInterval(()=>setNow(new Date()),15000);return()=>clearInterval(id)},[]);
+ const trains=useMemo(()=>{
+  const iso=now.toISOString().slice(0,10);
+  const off=now.getDay()===0||holidays.some((h:any)=>h.date===iso);
+  const t=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+  const out:any[]=[];
+  for(const tr of trips){
+   if(tr.serviceCode==="A"&&off)continue;
+   if(tr.serviceCode==="B"&&!off)continue;
+   const toTunis=tr.direction!=="to-gobaa";
+   const stops=tr.times.map((s:string,i:number)=>({m:mins(s),idx:toTunis?9-i:i}));
+   if(t<stops[0].m||t>stops[9].m)continue;
+   let pos=stops[9].idx,status="",stopped=false;
+   for(let i=0;i<9;i++){const a=stops[i],b=stops[i+1];
+    if(t>=a.m&&t<=b.m){
+     const f=b.m===a.m?0:(t-a.m)/(b.m-a.m);
+     pos=a.idx+(b.idx-a.idx)*f;
+     if(Math.abs(t-a.m)<=0.75){stopped=true;status="متوقف الآن في محطة "+ST[a.idx]}
+     else if(Math.abs(t-b.m)<=0.75){stopped=true;status="متوقف الآن في محطة "+ST[b.idx]}
+     else status="بين "+ST[a.idx]+" و"+ST[b.idx];
+     break}}
+   out.push({num:tr.trainNumber,toTunis,pos,status,stopped});
+  }
+  return out;
+ },[trips,holidays,now]);
+ const W=width,H=Math.max(520,height-190);
+ const p0={x:W-58,y:42},p1={x:58,y:H-42};
+ const pt=(i:number)=>({x:p0.x+(p1.x-p0.x)*i/9,y:p0.y+(p1.y-p0.y)*i/9});
+ const dx=p1.x-p0.x,dy=p1.y-p0.y;
+ const len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)*180/Math.PI;
+ const nx=-dy/len,ny=dx/len;
+ const lane=(o:number,color:string)=>{
+  const cx=(p0.x+p1.x)/2+nx*o,cy=(p0.y+p1.y)/2+ny*o;
+  return <View key={color} style={{position:"absolute",left:cx-len/2,top:cy-2,width:len,height:4,borderRadius:2,backgroundColor:color,transform:[{rotate:ang+"deg"}]}}/>;
+ };
+ return <View style={{flex:1,backgroundColor:"#EAF3FC"}}>
+  <View style={{height:52,margin:10,borderRadius:16,backgroundColor:"#1D4ED8",alignItems:"center",justifyContent:"center"}}>
+   <Text style={{color:"#fff",fontSize:20,fontWeight:"800"}}>RFR Ligne D</Text>
+   <Text style={{color:"#DBEAFE",fontSize:12}}>تونس ⇄ القباعة المدينة</Text>
+  </View>
+  <View style={{height:H,position:"relative"}}>
+   {lane(9,"#2563EB")}{lane(-9,"#DC2626")}
+   {ST.map((name,i)=>{const p=pt(i);const right=p.x+24+150<W;
+    return <View key={name}>
+     {[9,-9].map(o=><View key={o} style={{position:"absolute",left:p.x+nx*o-5,top:p.y+ny*o-5,width:10,height:10,borderRadius:5,backgroundColor:"#fff",borderWidth:2,borderColor:o>0?"#2563EB":"#DC2626"}}/>)}
+     <View style={{position:"absolute",top:p.y-15,left:right?p.x+24:p.x-174,width:150,paddingVertical:5,borderRadius:15,backgroundColor:"#fff",borderWidth:1,borderColor:"#BFDBFE"}}>
+      <Text style={{textAlign:"center",fontWeight:"800",color:"#1E3A8A",fontSize:13}}>{name}</Text>
+     </View>
+    </View>})}
+   {trains.map((tr:any,i:number)=>{
+    const p=pt(tr.pos);const o=tr.toTunis?9:-9;
+    const color=tr.stopped?"#16A34A":tr.toTunis?"#DC2626":"#2563EB";
+    const rot=(tr.toTunis?ang+180:ang)+90;
+    return <View key={i} style={{position:"absolute",left:p.x+nx*o-10,top:p.y+ny*o-17,width:20,height:34,borderRadius:8,backgroundColor:color,borderWidth:2,borderColor:"#fff",alignItems:"center",transform:[{rotate:rot+"deg"}]}}>
+     <View style={{width:10,height:8,borderRadius:3,backgroundColor:"#0F172A",marginTop:3}}/>
+     <View style={{width:12,height:3,backgroundColor:"#E2E8F0",marginTop:4}}/>
+     <View style={{width:12,height:3,backgroundColor:"#E2E8F0",marginTop:4}}/>
+    </View>})}
+   <View style={{position:"absolute",left:10,top:6,gap:8}}>
+    {trains.slice(0,4).map((tr:any,i:number)=>{
+     const color=tr.stopped?"#16A34A":tr.toTunis?"#DC2626":"#2563EB";
+     return <View key={i} style={{width:148,borderRadius:14,backgroundColor:"#fff",overflow:"hidden",borderWidth:1,borderColor:"#CBD5E1"}}>
+      <Text style={{backgroundColor:color,color:"#fff",textAlign:"center",fontWeight:"900",fontSize:18,paddingVertical:3}}>{tr.num}</Text>
+      <Text style={{textAlign:"center",fontWeight:"800",fontSize:12,paddingTop:4}}>{tr.toTunis?"↑ إلى تونس":"↓ إلى القباعة"}</Text>
+      <Text style={{textAlign:"center",fontSize:12,paddingBottom:6,paddingHorizontal:4}}>{tr.status}</Text>
+     </View>})}
+   </View>
+   {trains.length===0?<Text style={{position:"absolute",top:H/2,alignSelf:"center",fontWeight:"800",color:"#64748B"}}>لا قطار يمشي الآن</Text>:null}
+  </View>
+ </View>;
 }
