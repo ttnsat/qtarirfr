@@ -16,7 +16,7 @@ export const STATIONS: Station[] = [
   { id: "mellassine", fr: "Mellassine", ar: "الملاسين" },
   { id: "erraouda", fr: "Erraoudha", ar: "الروضة" },
   { id: "le-bardo", fr: "Le Bardo", ar: "باردو" },
-  { id: "el-bortal", fr: "El Bortal", ar: "البَطّال" },
+  { id: "el-bortal", fr: "El Bortal", ar: "البرطال" },
   { id: "mannouba", fr: "Mannouba", ar: "منوبة" },
   { id: "les-orangers", fr: "Les Orangers", ar: "حي البرتقال" },
   { id: "gobaa", fr: "Gobaa", ar: "القباعة" },
