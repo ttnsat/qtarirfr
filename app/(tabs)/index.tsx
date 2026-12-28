@@ -13,39 +13,6 @@ import { STATIONS, isHolidayOrSunday, isTripOperating, parseTime, shortDateLabel
 type Ticket={id:string;date:string;month:string;direction:Direction;station:string;train:string;price:number;image:string};
 const KEY="qtarirfr:tickets:v1";
 
-const PTS = [[88,2],[96,16],[76,22],[64,27],[51,36],[39,50],[28,61],[19,74],[14,83],[5,96]];
-function Simulator({trips,holidays}:any){
- const [now,setNow]=useState(new Date());
- const [w,setW]=useState(340);
- useEffect(()=>{const t=setInterval(()=>setNow(new Date()),1000);return()=>clearInterval(t)},[]);
- const H=540, nowSec=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
- const xy=(i:number)=>[PTS[i][0]/100*w, PTS[i][1]/100*H];
- const trains=trips.filter((t:any)=>isTripOperating(t,now,holidays)).map((t:any)=>{
-   const secs=t.times.map((x:string)=>{const m=parseTime(x);return m==null?null:m*60});
-   if(secs[0]==null||secs[9]==null||nowSec<secs[0]||nowSec>secs[9])return null;
-   let k=0; while(k<8 && secs[k+1]!=null && nowSec>secs[k+1])k++;
-   const a=secs[k],b=secs[k+1]; if(a==null||b==null||b<=a)return null;
-   const f=Math.min(1,Math.max(0,(nowSec-a)/(b-a)));
-   const si=t.direction==="to-gobaa"?k:9-k, ei=t.direction==="to-gobaa"?k+1:8-k;
-   const [x1,y1]=xy(si),[x2,y2]=xy(ei);
-   return {id:t.id,num:t.trainNumber,dir:t.direction,x:x1+(x2-x1)*f,y:y1+(y2-y1)*f,next:STATIONS[ei].ar,mins:Math.max(0,Math.ceil((b-nowSec)/60))};
- }).filter(Boolean);
- return(<View style={{backgroundColor:"#EDF1F4",borderWidth:1,borderColor:C.border,borderRadius:16,padding:10,marginBottom:12}}>
-  <Text style={{color:C.navy,fontSize:16,fontWeight:"900",textAlign:"right"}}>القطارات في السكة توّا</Text>
-  <Text style={{color:C.muted,fontSize:11,textAlign:"right",marginBottom:4}}>أزرق مائل للرمادي: تونس ← القباعة · أبيض مائل للرمادي: القباعة ← تونس</Text>
-  <View onLayout={e=>setW(e.nativeEvent.layout.width)} style={{height:H,position:"relative"}}>
-   {PTS.slice(0,9).map((_,i)=>{const [x1,y1]=xy(i),[x2,y2]=xy(i+1);const len=Math.hypot(x2-x1,y2-y1);const ang=Math.atan2(y2-y1,x2-x1)*180/Math.PI;
-     return(<View key={"seg"+i} style={{position:"absolute",left:x1,top:y1-3,width:len,height:6,borderRadius:3,backgroundColor:"#2E7CD6",transform:[{rotate:ang+"deg"}],transformOrigin:"left center"}}/>)})}
-   {STATIONS.map((st:any,i:number)=>{const [x,y]=xy(i);const right=x>w*0.55;
-     return(<View key={st.id} style={{position:"absolute",left:x-7,top:y-7,width:14,height:14,borderRadius:7,backgroundColor:"#fff",borderWidth:2,borderColor:"#2E7CD6"}}>
-       <Text style={{position:"absolute",top:-3,width:92,fontSize:11,fontWeight:"900",color:C.navy,textAlign:right?"right":"left",...(right?{right:18}:{left:18})}}>{st.ar}</Text></View>)})}
-   {trains.map((t:any)=>(<View key={t.id} style={{position:"absolute",left:t.x-17,top:t.y-17,alignItems:"center"}}>
-     <View style={{width:34,height:34,borderRadius:17,alignItems:"center",justifyContent:"center",backgroundColor:t.dir==="to-gobaa"?"#6B7F94":"#E9EBEC",borderWidth:2,borderColor:t.dir==="to-gobaa"?"#42566B":"#8A9299"}}>
-       <MaterialCommunityIcons name="train" size={20} color={t.dir==="to-gobaa"?"#fff":"#4A5560"}/></View>
-     <Text style={{fontSize:10,fontWeight:"900",color:C.navy,backgroundColor:"rgba(255,255,255,0.88)",borderRadius:6,paddingHorizontal:4,marginTop:2}}>{t.num} · {t.next} {t.mins}د</Text></View>))}
-   {trains.length===0?<Text style={{position:"absolute",top:H/2,alignSelf:"center",color:C.muted,fontWeight:"800"}}>ما فما حتى قطار في السكة توّا</Text>:null}
-  </View></View>);
-}
 
 export default function HomeScreen(){
  const {schedule,holidays,ready}=useScheduleStore();
@@ -54,7 +21,7 @@ export default function HomeScreen(){
  const [now,setNow]=useState(new Date());
  const [tickets,setTickets]=useState<Ticket[]>([]);
  const [prices,setPrices]=useState<Record<string,string>>({});
- useEffect(()=>{const t=setInterval(()=>setNow(new Date()),30000);AsyncStorage.getItem(KEY).then(v=>{if(v)try{setTickets(JSON.parse(v))}catch{}});return()=>clearInterval(t)},[]);
+ useEffect(()=>{const t=setInterval(()=>setNow(new Date()),5000);AsyncStorage.getItem(KEY).then(v=>{if(v)try{setTickets(JSON.parse(v))}catch{}});return()=>clearInterval(t)},[]);
  const holiday=isHolidayOrSunday(now,holidays);
  const nowMin=now.getHours()*60+now.getMinutes();
  const rows=useMemo(()=>{if(!ready)return[];return schedule.trips.filter(t=>t.direction===direction).map(trip=>{
@@ -87,7 +54,6 @@ export default function HomeScreen(){
   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{flexDirection:"row-reverse",gap:7,paddingBottom:12}}>
    {STATIONS.map((s,i)=><Pressable key={s.id} onPress={()=>setStation(i)} style={{paddingHorizontal:12,paddingVertical:8,borderRadius:20,backgroundColor:station===i?C.navy:C.white,borderWidth:1,borderColor:C.border}}><Text style={{color:station===i?C.white:C.ink,fontWeight:"800",fontSize:12}}>{s.ar}</Text></Pressable>)}
   </ScrollView>
-  {ready?<Simulator trips={schedule.trips} holidays={holidays}/>:null}
   <SectionHeading title="الجدول الكامل" detail={`${rows.length} رحلة · ${STATIONS[station].ar}`}/>
   {rows.map(row=>{const past=row.operating&&row.mins<nowMin;const isNext=row.trip.id===nextId;const ticket=tickets.find(t=>t.train===row.trip.trainNumber&&t.date===now.toISOString().slice(0,10));
    return(<View key={row.trip.id} style={{backgroundColor:isNext?"#DDF2EE":past?"#E7E7E7":C.white,opacity:row.operating?1:0.35,borderRadius:14,padding:11,borderWidth:isNext?2:1,borderColor:isNext?C.teal:C.border,marginBottom:8}}>
@@ -95,12 +61,17 @@ export default function HomeScreen(){
      <View style={{alignItems:"flex-end"}}><Text style={{color:C.ink,fontSize:15,fontWeight:"900"}}>قطار {row.trip.trainNumber}{isNext?" · الجاي":""}{past?" · خرج":""}</Text>
      <Text style={{color:C.muted,fontSize:11,marginTop:2}}>{row.trip.serviceCode==="-"?"كل يوم":row.trip.serviceCode==="A"?"غير مبرمج في العطل":"الأحد والعطل فقط"}</Text></View>
      <View style={{alignItems:"flex-start"}}><Text style={{color:C.navy,fontSize:24,fontWeight:"900"}}>{row.time}</Text><Text style={{color:C.muted,fontSize:11}}>الوصول {row.endTime} · المدة {row.duration} دقيقة</Text></View></View>
-    <View style={{flexDirection:"row-reverse",gap:7,marginTop:9,alignItems:"center"}}>
-     <TextInput value={prices[row.trip.id]||""} onChangeText={v=>setPrices(p=>({...p,[row.trip.id]:v}))} placeholder="الثمن" keyboardType="decimal-pad" style={{width:72,backgroundColor:C.white,borderWidth:1,borderColor:C.border,borderRadius:9,paddingHorizontal:8,paddingVertical:7,textAlign:"right"}}/>
+    {(()=>{const secs=row.trip.times.map((x:string)=>{const m=parseTime(x);return m==null?null:m*60});const ns=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
+     let live="";if(past&&secs[0]!=null&&secs[9]!=null){if(ns>secs[9])live="وصل إلى "+STATIONS[direction==="to-gobaa"?9:0].ar;
+      else if(ns>=secs[0]){let k=0;while(k<8&&secs[k+1]!=null&&ns>secs[k+1])k++;const si=direction==="to-gobaa"?k:9-k,ei=direction==="to-gobaa"?k+1:8-k;
+       live="القطار توّا بين "+STATIONS[si].ar+" و "+STATIONS[ei].ar+" · يوصل "+STATIONS[ei].ar+" بعد "+Math.max(0,Math.ceil(((secs[k+1]||ns)-ns)/60))+" دقيقة";}}
+     return(<View style={{flexDirection:"row-reverse",gap:7,marginTop:9,alignItems:"center"}}>
+     {live?<View style={{flex:1,flexDirection:"row-reverse",gap:6,alignItems:"center",backgroundColor:direction==="to-gobaa"?"#6B7F94":"#E9EBEC",borderWidth:1,borderColor:direction==="to-gobaa"?"#42566B":"#8A9299",borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="train" size={17} color={direction==="to-gobaa"?"#fff":"#4A5560"}/><Text style={{flex:1,color:direction==="to-gobaa"?"#fff":C.ink,fontSize:12,fontWeight:"900",textAlign:"right"}}>{live}</Text></View>
+      :<TextInput value={prices[row.trip.id]||""} onChangeText={v=>setPrices(p=>({...p,[row.trip.id]:v}))} placeholder="الثمن" keyboardType="decimal-pad" style={{width:72,backgroundColor:C.white,borderWidth:1,borderColor:C.border,borderRadius:9,paddingHorizontal:8,paddingVertical:7,textAlign:"right"}}/>}
      <Pressable onPress={()=>saveTicket(row,true)} style={{flexDirection:"row-reverse",gap:5,alignItems:"center",backgroundColor:C.navy,borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="camera" size={16} color="#fff"/><Text style={{color:"#fff",fontSize:12,fontWeight:"800"}}>صور التذكرة</Text></Pressable>
-     <Pressable onPress={()=>saveTicket(row,false)} style={{flexDirection:"row-reverse",gap:5,alignItems:"center",backgroundColor:C.white,borderWidth:1,borderColor:C.border,borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="image" size={16} color={C.teal}/><Text style={{color:C.ink,fontSize:12,fontWeight:"800"}}>من التصاور</Text></Pressable>
+     {live?null:<Pressable onPress={()=>saveTicket(row,false)} style={{flexDirection:"row-reverse",gap:5,alignItems:"center",backgroundColor:C.white,borderWidth:1,borderColor:C.border,borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="image" size={16} color={C.teal}/><Text style={{color:C.ink,fontSize:12,fontWeight:"800"}}>من التصاور</Text></Pressable>}
      {ticket?<Image source={{uri:ticket.image}} style={{width:44,height:44,borderRadius:8}}/>:null}
-    </View></View>)})}
+    </View>)})()}</View>)})}
   <SectionHeading title="إحصائيات التذاكر" detail={`${tickets.length} تذكرة`}/>
   <View style={{backgroundColor:C.white,borderRadius:14,padding:13,borderWidth:1,borderColor:C.border,gap:6}}>
    <Text style={{textAlign:"right",color:C.ink}}>المجموع: {total.toFixed(3)} دينار</Text>
