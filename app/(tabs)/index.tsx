@@ -57,7 +57,7 @@ export default function HomeScreen(){
   </ScrollView>
   <SectionHeading title="الجدول الكامل" detail={`${rows.length} رحلة · ${STATIONS[station].ar}`}/>
   {rows.map(row=>{const past=row.operating&&row.mins<nowMin;const isNext=row.trip.id===nextId;const ticket=tickets.find(t=>t.train===row.trip.trainNumber&&t.date===now.toISOString().slice(0,10));
-   return(<View key={row.trip.id} style={{backgroundColor:isNext?"#DDF2EE":past?"#E7E7E7":C.white,opacity:row.operating?1:0.35,borderRadius:14,padding:11,borderWidth:isNext?2:1,borderColor:isNext?C.teal:C.border,marginBottom:8}}>
+   return(<View key={row.trip.id} style={{backgroundColor:isNext?"#FFE8CC":past&&nowMin<=row.mins+row.duration?"#C8EFD4":past?"#E7E7E7":C.white,opacity:row.operating?1:0.35,borderRadius:14,padding:11,borderWidth:isNext?2:1,borderColor:isNext?C.teal:C.border,marginBottom:8}}>
     <View style={{flexDirection:"row-reverse",justifyContent:"space-between",alignItems:"center"}}>
      <View style={{alignItems:"flex-end"}}><Text style={{color:C.ink,fontSize:15,fontWeight:"900"}}>قطار {row.trip.trainNumber}{isNext?" · الجاي":""}{past?" · خرج":""}</Text>
      <Text style={{color:C.muted,fontSize:11,marginTop:2}}>{row.trip.serviceCode==="-"?"كل يوم":row.trip.serviceCode==="A"?"غير مبرمج في العطل":"الأحد والعطل فقط"}</Text></View>
@@ -78,9 +78,9 @@ export default function HomeScreen(){
      }
      return(<View style={{flexDirection:"row-reverse",gap:7,marginTop:9,alignItems:"center"}}>
      {live?<View style={{flex:1,flexDirection:"row-reverse",gap:6,alignItems:"center",backgroundColor:direction==="to-gobaa"?"#6B7F94":"#E9EBEC",borderWidth:1,borderColor:direction==="to-gobaa"?"#42566B":"#8A9299",borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="train" size={17} color={direction==="to-gobaa"?"#fff":"#4A5560"}/><Text style={{flex:1,color:direction==="to-gobaa"?"#fff":C.ink,fontSize:12,fontWeight:"900",textAlign:"right"}}>{live}</Text></View>
-      :<TextInput value={prices[row.trip.id]||""} onChangeText={v=>setPrices(p=>({...p,[row.trip.id]:v}))} placeholder="الثمن" keyboardType="decimal-pad" style={{width:72,backgroundColor:C.white,borderWidth:1,borderColor:C.border,borderRadius:9,paddingHorizontal:8,paddingVertical:7,textAlign:"right"}}/>}
+ :null}
      <Pressable onPress={()=>saveTicket(row,true)} style={{flexDirection:"row-reverse",gap:5,alignItems:"center",backgroundColor:C.navy,borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="camera" size={16} color="#fff"/><Text style={{color:"#fff",fontSize:12,fontWeight:"800"}}>صور التذكرة</Text></Pressable>
-     {live?null:<Pressable onPress={()=>saveTicket(row,false)} style={{flexDirection:"row-reverse",gap:5,alignItems:"center",backgroundColor:C.white,borderWidth:1,borderColor:C.border,borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="image" size={16} color={C.teal}/><Text style={{color:C.ink,fontSize:12,fontWeight:"800"}}>من التصاور</Text></Pressable>}
+
      {ticket?<Image source={{uri:ticket.image}} style={{width:44,height:44,borderRadius:8}}/>:null}
     </View>)})()}</View>)})}
   <SectionHeading title="إحصائيات التذاكر" detail={`${tickets.length} تذكرة`}/>
@@ -90,6 +90,6 @@ export default function HomeScreen(){
    {byMonth.map(([m,n]:any)=><Text key={m} style={{textAlign:"right",color:C.muted}}>{m}: {n} تذكرة</Text>)}
    {tickets.slice(0,10).map(t=><View key={t.id} style={{flexDirection:"row-reverse",gap:9,alignItems:"center"}}><Image source={{uri:t.image}} style={{width:52,height:52,borderRadius:9}}/><Text style={{color:C.ink,fontSize:12,textAlign:"right"}}>{t.date} · قطار {t.train} · {t.station}{t.price?` · ${t.price} دينار`:""}</Text></View>)}
   </View>
-  <Text style={{textAlign:"center",color:C.muted,fontSize:12,marginTop:18}}>Product by Tarek Ayari</Text>
+  <Text style={{textAlign:"right",color:C.muted,fontSize:12,marginTop:18}}>Product by Tarek Ayari</Text>
  </ScrollView></ScreenContainer>);
 }
