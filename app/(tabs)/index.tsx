@@ -25,10 +25,11 @@ export default function HomeScreen(){
  const holiday=isHolidayOrSunday(now,holidays);
  const nowMin=now.getHours()*60+now.getMinutes();
  const rows=useMemo(()=>{if(!ready)return[];return schedule.trips.filter(t=>t.direction===direction).map(trip=>{
-   const idx=direction==="to-gobaa"?station:9-station;
+   // times[] always follows STATIONS order; direction changes travel order, not array indexes.
+   const idx=station;
    const time=trip.times[idx]||""; const mins=parseTime(time)??9999;
    const endIdx=direction==="to-gobaa"?9:0; const endMins=parseTime(trip.times[endIdx]||"")??mins;
-   return {trip,time,mins,operating:isTripOperating(trip,now,holidays),duration:Math.abs(endMins-mins),endTime:trip.times[endIdx]||""};
+   return {trip,time,mins,operating:isTripOperating(trip,now,holidays),duration:Math.max(0,endMins-mins),endTime:trip.times[endIdx]||""};
  }).sort((a,b)=>a.mins-b.mins)},[ready,schedule,direction,station,now,holidays]);
  const nextId=rows.find(r=>r.operating&&r.mins>=nowMin)?.trip.id;
  async function saveTicket(row:any,fromCamera:boolean){
@@ -61,10 +62,20 @@ export default function HomeScreen(){
      <View style={{alignItems:"flex-end"}}><Text style={{color:C.ink,fontSize:15,fontWeight:"900"}}>قطار {row.trip.trainNumber}{isNext?" · الجاي":""}{past?" · خرج":""}</Text>
      <Text style={{color:C.muted,fontSize:11,marginTop:2}}>{row.trip.serviceCode==="-"?"كل يوم":row.trip.serviceCode==="A"?"غير مبرمج في العطل":"الأحد والعطل فقط"}</Text></View>
      <View style={{alignItems:"flex-start"}}><Text style={{color:C.navy,fontSize:24,fontWeight:"900"}}>{row.time}</Text><Text style={{color:C.muted,fontSize:11}}>الوصول {row.endTime} · المدة {row.duration} دقيقة</Text></View></View>
-    {(()=>{const secs=row.trip.times.map((x:string)=>{const m=parseTime(x);return m==null?null:m*60});const ns=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
-     let live="";if(past&&secs[0]!=null&&secs[9]!=null){if(ns>secs[9])live="وصل إلى "+STATIONS[direction==="to-gobaa"?9:0].ar;
-      else if(ns>=secs[0]){let k=0;while(k<8&&secs[k+1]!=null&&ns>secs[k+1])k++;const si=direction==="to-gobaa"?k:9-k,ei=direction==="to-gobaa"?k+1:8-k;
-       live="القطار توّا بين "+STATIONS[si].ar+" و "+STATIONS[ei].ar+" · يوصل "+STATIONS[ei].ar+" بعد "+Math.max(0,Math.ceil(((secs[k+1]||ns)-ns)/60))+" دقيقة";}}
+    {(()=>{const route=direction==="to-gobaa"?[0,1,2,3,4,5,6,7,8,9]:[9,8,7,6,5,4,3,2,1,0];
+     const stops=route.map(i=>({station:i,sec:(parseTime(row.trip.times[i])??-1)*60}));
+     const ns=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
+     let live="";const first=stops[0],last=stops[9];
+     if(row.operating&&first.sec>=0&&last.sec>=0&&ns>=first.sec){
+      if(ns>last.sec)live="وصل إلى "+STATIONS[last.station].ar;
+      else {
+       const atStop=stops.find(stop=>ns>=stop.sec&&ns<stop.sec+60);
+       if(atStop)live="القطار متوقف الآن في محطة "+STATIONS[atStop.station].ar;
+       else {const k=stops.findIndex((stop,i)=>i<9&&ns>=stop.sec&&ns<stops[i+1].sec);
+        if(k>=0){const next=stops[k+1];live="القطار توّا بين "+STATIONS[stops[k].station].ar+" و "+STATIONS[next.station].ar+" · يوصل "+STATIONS[next.station].ar+" بعد "+Math.ceil((next.sec-ns)/60)+" دقيقة";}
+       }
+      }
+     }
      return(<View style={{flexDirection:"row-reverse",gap:7,marginTop:9,alignItems:"center"}}>
      {live?<View style={{flex:1,flexDirection:"row-reverse",gap:6,alignItems:"center",backgroundColor:direction==="to-gobaa"?"#6B7F94":"#E9EBEC",borderWidth:1,borderColor:direction==="to-gobaa"?"#42566B":"#8A9299",borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="train" size={17} color={direction==="to-gobaa"?"#fff":"#4A5560"}/><Text style={{flex:1,color:direction==="to-gobaa"?"#fff":C.ink,fontSize:12,fontWeight:"900",textAlign:"right"}}>{live}</Text></View>
       :<TextInput value={prices[row.trip.id]||""} onChangeText={v=>setPrices(p=>({...p,[row.trip.id]:v}))} placeholder="الثمن" keyboardType="decimal-pad" style={{width:72,backgroundColor:C.white,borderWidth:1,borderColor:C.border,borderRadius:9,paddingHorizontal:8,paddingVertical:7,textAlign:"right"}}/>}
