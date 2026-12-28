@@ -33,8 +33,8 @@ export default function Simulator({trips=[],holidays=[]}:any){
   }
   return out;
  },[trips,holidays,now]);
- const W=width,H=Math.max(520,height-158);
- const p0={x:W-58,y:24},p1={x:58,y:H-24};const bw=trains.length<=2?150:trains.length===3?138:126;const bf=trains.length<=2?18:trains.length===3?16:14;const sf=trains.length<=3?12:11;
+ const W=width,H=Math.max(520,height-218);
+ const p0={x:W-58,y:24},p1={x:58,y:H-24};const bw=trains.length<=2?128:trains.length===3?118:108;const bf=trains.length<=2?16:trains.length===3?15:14;const sf=trains.length<=3?12:11;
  const pt=(i:number)=>({x:p0.x+(p1.x-p0.x)*i/9,y:p0.y+(p1.y-p0.y)*i/9});
  const dx=p1.x-p0.x,dy=p1.y-p0.y;
  const len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)*180/Math.PI;
@@ -50,11 +50,11 @@ export default function Simulator({trips=[],holidays=[]}:any){
   </View>
   <View style={{height:H,position:"relative"}}>
    {lane(9,"#2563EB")}{lane(-9,"#DC2626")}
-   {ST.map((name,i)=>{const p=pt(i);const right=p.x+24+150<W;
+   {ST.map((name,i)=>{const p=pt(i);const w=name.length>9?118:84;const right=p.x+18+w<W;
     return <View key={name}>
      {[9,-9].map(o=><View key={o} style={{position:"absolute",left:p.x+nx*o-5,top:p.y+ny*o-5,width:10,height:10,borderRadius:5,backgroundColor:"#fff",borderWidth:2,borderColor:o>0?"#2563EB":"#DC2626"}}/>)}
-     <View style={{position:"absolute",top:p.y-15,left:right?p.x+24:p.x-174,width:150,paddingVertical:5,borderRadius:15,backgroundColor:"#fff",borderWidth:1,borderColor:"#BFDBFE"}}>
-      <Text style={{textAlign:"center",fontWeight:"800",color:"#1E3A8A",fontSize:13}}>{name}</Text>
+     <View style={{position:"absolute",top:p.y-15,left:right?p.x+18:p.x-18-w,width:w,paddingVertical:3,borderRadius:15,backgroundColor:"#fff",borderWidth:1,borderColor:"#BFDBFE"}}>
+      <Text style={{textAlign:"center",fontWeight:"800",color:"#1E3A8A",fontSize:12}}>{name}</Text>
      </View>
     </View>})}
    {trains.map((tr:any,i:number)=>{
