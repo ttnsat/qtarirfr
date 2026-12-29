@@ -46,7 +46,7 @@ const nextT=rowsT.find((r:any)=>r.operating&&r.mins>=nowMin)?.trip.id;
  const total=tickets.reduce((s,t)=>s+(t.price||0),0);
  const byMonth=Object.entries(tickets.reduce((a:any,t)=>{a[t.month]=(a[t.month]||0)+1;return a},{}));
  const byDir=tickets.filter(t=>t.row.trip.direction==="to-gobaa").length;
- return(<ScrollView contentContainerStyle={{paddingHorizontal:14,paddingBottom:30,direction:"rtl"}} showsVerticalScrollIndicator={false}>
+ return(<ScreenContainer><ScrollView contentContainerStyle={{paddingHorizontal:14,paddingBottom:30,direction:"rtl"}} showsVerticalScrollIndicator={false}>
   <View style={{paddingTop:12,paddingBottom:12,flexDirection:"row-reverse",alignItems:"center",justifyContent:"space-between"}}>
    <View style={{flexDirection:"row-reverse",alignItems:"center",gap:10}}><LogoMark small/><View><Text style={{color:C.navy,fontSize:22,fontWeight:"900",textAlign:"right"}}>RFR Ligne D</Text><Text style={{color:C.muted,fontSize:11,textAlign:"right"}}>RFR تونس · بلا انترنت</Text></View></View>
    <Text style={{color:C.navy,fontSize:20,fontWeight:"900"}}>{String(now.getHours()).padStart(2,"0")}:{String(now.getMinutes()).padStart(2,"0")}</Text></View>
