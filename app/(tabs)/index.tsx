@@ -24,14 +24,17 @@ export default function HomeScreen(){
  useEffect(()=>{const t=setInterval(()=>setNow(new Date()),5000);AsyncStorage.getItem(KEY).then(v=>{if(v)try{setTickets(JSON.parse(v))}catch{}});return()=>clearInterval(t)},[]);
  const holiday=isHolidayOrSunday(now,holidays);
  const nowMin=now.getHours()*60+now.getMinutes();
- const rows=useMemo(()=>{if(!ready)return[];return schedule.trips.filter(t=>t.direction===direction).map(trip=>{
+ const makeRows=(dir:string)=>{if(!ready)return[];return schedule.trips.filter(t=>t.row.trip.direction===dir).map(trip=>{
    // times[] always follows STATIONS order; direction changes travel order, not array indexes.
-   const idx=station;
+   const idx=dir==="to-gobaa"?0:9;
    const time=trip.times[idx]||""; const mins=parseTime(time)??9999;
-   const endIdx=direction==="to-gobaa"?9:0; const endMins=parseTime(trip.times[endIdx]||"")??mins;
+   const endIdx=dir==="to-gobaa"?9:0; const endMins=parseTime(trip.times[endIdx]||"")??mins;
    return {trip,time,mins,operating:isTripOperating(trip,now,holidays),duration:Math.max(0,endMins-mins),endTime:trip.times[endIdx]||""};
- }).sort((a,b)=>a.mins-b.mins)},[ready,schedule,direction,station,now,holidays]);
- const nextId=rows.find(r=>r.operating&&r.mins>=nowMin)?.trip.id;
+ }).sort((a,b)=>a.mins-b.mins)};
+const rowsG=makeRows("to-gobaa"),rowsT=makeRows("to-tunis");
+const rows=[...rowsG,...rowsT].sort((a:any,b:any)=>a.mins-b.mins);
+const nextG=rowsG.find((r:any)=>r.operating&&r.mins>=nowMin)?.trip.id;
+const nextT=rowsT.find((r:any)=>r.operating&&r.mins>=nowMin)?.trip.id;
  async function saveTicket(row:any,fromCamera:boolean){
    const perm=fromCamera?await ImagePicker.requestCameraPermissionsAsync():await ImagePicker.requestMediaLibraryPermissionsAsync();
    if(!perm.granted){Alert.alert("الإذن لازم","اسمح بالكاميرا ولا التصاور باش تخزن التذكرة");return}
@@ -42,27 +45,21 @@ export default function HomeScreen(){
  }
  const total=tickets.reduce((s,t)=>s+(t.price||0),0);
  const byMonth=Object.entries(tickets.reduce((a:any,t)=>{a[t.month]=(a[t.month]||0)+1;return a},{}));
- const byDir=tickets.filter(t=>t.direction==="to-gobaa").length;
+ const byDir=tickets.filter(t=>t.row.trip.direction==="to-gobaa").length;
  return(<ScreenContainer containerClassName="bg-[#F6F3ED]" safeAreaClassName="bg-[#F6F3ED]" edges={["top","left","right"]}><StatusBar style="dark"/>
  <ScrollView contentContainerStyle={{paddingHorizontal:14,paddingBottom:30,direction:"rtl"}} showsVerticalScrollIndicator={false}>
   <View style={{paddingTop:12,paddingBottom:12,flexDirection:"row-reverse",alignItems:"center",justifyContent:"space-between"}}>
    <View style={{flexDirection:"row-reverse",alignItems:"center",gap:10}}><LogoMark small/><View><Text style={{color:C.navy,fontSize:22,fontWeight:"900",textAlign:"right"}}>RFR Ligne D</Text><Text style={{color:C.muted,fontSize:11,textAlign:"right"}}>RFR تونس · بلا انترنت</Text></View></View>
    <Text style={{color:C.navy,fontSize:20,fontWeight:"900"}}>{String(now.getHours()).padStart(2,"0")}:{String(now.getMinutes()).padStart(2,"0")}</Text></View>
   <Text style={{color:C.muted,fontSize:12,textAlign:"right",marginBottom:10}}>{shortDateLabel(now)}{holiday?" · الأحد / عطلة":""}</Text>
-  <View style={{flexDirection:"row-reverse",backgroundColor:C.white,borderWidth:1,borderColor:C.border,borderRadius:12,padding:4,marginBottom:10}}>
-   {(["to-gobaa","to-tunis"] as Direction[]).map(d=><Pressable key={d} onPress={()=>{setDirection(d);setStation(d==="to-gobaa"?0:9)}} style={{flex:1,paddingVertical:10,borderRadius:9,alignItems:"center",backgroundColor:direction===d?C.teal:C.white}}><Text style={{color:direction===d?C.white:C.muted,fontWeight:"900",fontSize:13}}>{d==="to-gobaa"?"تونس ← القباعة":"القباعة ← تونس"}</Text></Pressable>)}
-  </View>
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{flexDirection:"row-reverse",gap:7,paddingBottom:12}}>
-   {STATIONS.map((s,i)=><Pressable key={s.id} onPress={()=>setStation(i)} style={{paddingHorizontal:12,paddingVertical:8,borderRadius:20,backgroundColor:station===i?C.navy:C.white,borderWidth:1,borderColor:C.border}}><Text style={{color:station===i?C.white:C.ink,fontWeight:"800",fontSize:12}}>{s.ar}</Text></Pressable>)}
-  </ScrollView>
-  <SectionHeading title="الجدول الكامل" detail={`${rows.length} رحلة · ${STATIONS[station].ar}`}/>
-  {rows.map(row=>{const past=row.operating&&row.mins<nowMin;const isNext=row.trip.id===nextId;const ticket=tickets.find(t=>t.train===row.trip.trainNumber&&t.date===now.toISOString().slice(0,10));
-   return(<View key={row.trip.id} style={{backgroundColor:isNext?"#FFE8CC":past&&nowMin<=row.mins+row.duration?"#C8EFD4":past?"#E7E7E7":C.white,opacity:row.operating?1:0.35,borderRadius:14,padding:11,borderWidth:isNext?2:1,borderColor:isNext?C.teal:C.border,marginBottom:8}}>
+  <SectionHeading title="الجدول الكامل" detail={`${rows.length} رحلة · تونس ⇄ القباعة`}/>
+  {rows.map(row=>{const past=row.operating&&row.mins<nowMin;const isNext=row.trip.id===nextG||row.trip.id===nextT;const ticket=tickets.find(t=>t.train===row.trip.trainNumber&&t.date===now.toISOString().slice(0,10));
+   return(<View key={row.trip.id} style={{width:"88%",marginLeft:row.trip.direction==="to-gobaa"?"12%":0,marginRight:row.trip.direction==="to-gobaa"?0:"12%",backgroundColor:isNext?"#FFE8CC":past&&nowMin<=row.mins+row.duration?"#C8EFD4":past?"#E7E7E7":C.white,opacity:row.operating?1:0.35,borderRadius:14,padding:11,borderWidth:isNext?2:1,borderColor:isNext?C.teal:C.border,marginBottom:8}}>
     <View style={{flexDirection:"row-reverse",justifyContent:"space-between",alignItems:"center"}}>
      <View style={{alignItems:"flex-end"}}><Text style={{color:C.ink,fontSize:15,fontWeight:"900"}}>قطار {row.trip.trainNumber}{isNext?" · الجاي":""}{past?" · خرج":""}</Text>
      <Text style={{color:C.muted,fontSize:11,marginTop:2}}>{row.trip.serviceCode==="-"?"كل يوم":row.trip.serviceCode==="A"?"غير مبرمج في العطل":"الأحد والعطل فقط"}</Text></View>
      <View style={{alignItems:"flex-start"}}><Text style={{color:C.navy,fontSize:24,fontWeight:"900"}}>{row.time}</Text><Text style={{color:C.muted,fontSize:11}}>الوصول {row.endTime} · المدة {row.duration} دقيقة</Text></View></View>
-    {(()=>{const route=direction==="to-gobaa"?[0,1,2,3,4,5,6,7,8,9]:[9,8,7,6,5,4,3,2,1,0];
+    {(()=>{const route=row.trip.direction==="to-gobaa"?[0,1,2,3,4,5,6,7,8,9]:[9,8,7,6,5,4,3,2,1,0];
      const stops=route.map(i=>({station:i,sec:(parseTime(row.trip.times[i])??-1)*60}));
      const ns=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
      let live="";const first=stops[0],last=stops[9];
@@ -77,7 +74,7 @@ export default function HomeScreen(){
       }
      }
      return(<View style={{flexDirection:"row-reverse",gap:7,marginTop:9,alignItems:"center"}}>
-     {live?<View style={{flex:1,flexDirection:"row-reverse",gap:6,alignItems:"center",backgroundColor:direction==="to-gobaa"?"#6B7F94":"#E9EBEC",borderWidth:1,borderColor:direction==="to-gobaa"?"#42566B":"#8A9299",borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="train" size={17} color={direction==="to-gobaa"?"#fff":"#4A5560"}/><Text style={{flex:1,color:direction==="to-gobaa"?"#fff":C.ink,fontSize:12,fontWeight:"900",textAlign:"right"}}>{live}</Text></View>
+     {live?<View style={{flex:1,flexDirection:"row-reverse",gap:6,alignItems:"center",backgroundColor:row.trip.direction==="to-gobaa"?"#6B7F94":"#E9EBEC",borderWidth:1,borderColor:row.trip.direction==="to-gobaa"?"#42566B":"#8A9299",borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="train" size={17} color={row.trip.direction==="to-gobaa"?"#fff":"#4A5560"}/><Text style={{flex:1,color:row.trip.direction==="to-gobaa"?"#fff":C.ink,fontSize:12,fontWeight:"900",textAlign:"right"}}>{live}</Text></View>
  :null}
      <Pressable onPress={()=>saveTicket(row,true)} style={{flexDirection:"row-reverse",gap:5,alignItems:"center",backgroundColor:C.navy,borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="camera" size={16} color="#fff"/><Text style={{color:"#fff",fontSize:12,fontWeight:"800"}}>صور التذكرة</Text></Pressable>
 
