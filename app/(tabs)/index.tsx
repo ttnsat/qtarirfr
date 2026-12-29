@@ -24,7 +24,7 @@ export default function HomeScreen(){
  useEffect(()=>{const t=setInterval(()=>setNow(new Date()),5000);AsyncStorage.getItem(KEY).then(v=>{if(v)try{setTickets(JSON.parse(v))}catch{}});return()=>clearInterval(t)},[]);
  const holiday=isHolidayOrSunday(now,holidays);
  const nowMin=now.getHours()*60+now.getMinutes();
- const makeRows=(dir:string)=>{if(!ready)return[];return schedule.trips.filter(t=>t.row.trip.direction===dir).map(trip=>{
+ const makeRows=(dir:string)=>{if(!ready)return[];return schedule.trips.filter(t=>t.direction===dir).map(trip=>{
    // times[] always follows STATIONS order; direction changes travel order, not array indexes.
    const idx=dir==="to-gobaa"?0:9;
    const time=trip.times[idx]||""; const mins=parseTime(time)??9999;
@@ -51,7 +51,7 @@ const nextT=rowsT.find((r:any)=>r.operating&&r.mins>=nowMin)?.trip.id;
    <View style={{flexDirection:"row-reverse",alignItems:"center",gap:10}}><LogoMark small/><View><Text style={{color:C.navy,fontSize:22,fontWeight:"900",textAlign:"right"}}>RFR Ligne D</Text><Text style={{color:C.muted,fontSize:11,textAlign:"right"}}>RFR تونس · بلا انترنت</Text></View></View>
    <Text style={{color:C.navy,fontSize:20,fontWeight:"900"}}>{String(now.getHours()).padStart(2,"0")}:{String(now.getMinutes()).padStart(2,"0")}</Text></View>
   <Text style={{color:C.muted,fontSize:12,textAlign:"right",marginBottom:10}}>{shortDateLabel(now)}{holiday?" · الأحد / عطلة":""}</Text>
-  <SectionHeading title="الجدول الكامل · تونس ⇄ القباعة<nowMin;const isNext=(row.trip.id===nextG||row.trip.id===nextT);const ticket=tickets.find(t=>t.train===row.trip.trainNumber&&t.date===now.toISOString().slice(0,10));
+  <SectionHeading title="الجدول الكامل · تونس ⇄ القباعة"/>{rows.map(row=>{const past=row.mins<nowMin;const isNext=(row.trip.id===nextG||row.trip.id===nextT);const ticket=tickets.find(t=>t.train===row.trip.trainNumber&&t.date===now.toISOString().slice(0,10));
    return(<View key={row.trip.id} style={{width:"88%",marginLeft:row.trip.direction==="to-gobaa"?"12%":0,marginRight:row.trip.direction==="to-gobaa"?0:"12%",backgroundColor:isNext?"#FFE8CC":past&&nowMin<=row.mins+row.duration?"#C8EFD4":past?"#E7E7E7":C.white,opacity:row.operating?1:0.35,borderRadius:14,padding:11,borderWidth:isNext?2:1,borderColor:isNext?C.teal:C.border,marginBottom:8}}>
     <View style={{flexDirection:"row-reverse",justifyContent:"space-between",alignItems:"center"}}>
      <View style={{alignItems:"flex-end"}}><Text style={{color:C.ink,fontSize:15,fontWeight:"900"}}>قطار {row.trip.trainNumber}{isNext?" · الجاي":""}{past?" · خرج":""}</Text>
@@ -77,7 +77,7 @@ const nextT=rowsT.find((r:any)=>r.operating&&r.mins>=nowMin)?.trip.id;
      <Pressable onPress={()=>saveTicket(row,true)} style={{flexDirection:"row-reverse",gap:5,alignItems:"center",backgroundColor:C.navy,borderRadius:9,paddingHorizontal:10,paddingVertical:8}}><MaterialCommunityIcons name="camera" size={16} color="#fff"/><Text style={{color:"#fff",fontSize:12,fontWeight:"800"}}>صور التذكرة</Text></Pressable>
 
      {ticket?<Image source={{uri:ticket.image}} style={{width:44,height:44,borderRadius:8}}/>:null}
-    </View>)})()}</View>)})}
+        </View>)})()}</View>);})}
   <SectionHeading title="إحصائيات التذاكر" detail={`${tickets.length} تذكرة`}/>
   <View style={{backgroundColor:C.white,borderRadius:14,padding:13,borderWidth:1,borderColor:C.border,gap:6}}>
    <Text style={{textAlign:"right",color:C.ink}}>المجموع: {total.toFixed(3)} دينار</Text>
