@@ -56,7 +56,7 @@ const nextT=rowsT.find((r:any)=>r.operating&&r.mins>=nowMin)?.trip.id;
     <View style={{flexDirection:"row-reverse",justifyContent:"space-between",alignItems:"center"}}>
      <View style={{alignItems:"flex-end"}}><Text style={{color:C.ink,fontSize:15,fontWeight:"900"}}>قطار {row.trip.trainNumber}{isNext?" · الجاي":""}{past?" · خرج":""}</Text>
      <Text style={{color:C.muted,fontSize:11,marginTop:2}}>{row.trip.serviceCode==="-"?"كل يوم":row.trip.serviceCode==="A"?"غير مبرمج في العطل":"الأحد والعطل فقط"}</Text></View>
-     <View style={{alignItems:"flex-start"}}><Text style={{color:C.navy,fontSize:24,fontWeight:"900"}}>{row.time}</Text><Text style={{color:C.muted,fontSize:11}}>الوصول {row.endTime} · المدة {row.duration} دقيقة</Text></View></View>
+     <View style={{alignItems:"flex-start"}}><Text style={{color:C.navy,fontSize:24,fontWeight:"900"}}>{row.time}</Text><Text style={{color:C.navy,fontSize:12,fontWeight:"700"}}>الوصول إلى {row.trip.direction==="to-gobaa"?"القباعة":"تونس"} {row.endTime}</Text></View></View>
     {(()=>{const route=row.trip.direction==="to-gobaa"?[0,1,2,3,4,5,6,7,8,9]:[9,8,7,6,5,4,3,2,1,0];
      const stops=route.map(i=>({station:i,sec:(parseTime(row.trip.times[i])??-1)*60}));
      const ns=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
