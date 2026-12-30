@@ -108,8 +108,6 @@ export default function Simulator({ trips, holidays }: any) {
     <ScrollView style={{flex:1,backgroundColor:"#e8f3fd"}} contentContainerStyle={{paddingBottom:24}}>
       <View style={{width, height:H}}>
         {segs}
-        {depBox(nextDep("to-gobaa",0), 74, 62, BLUE)}
-        {depBox(nextDep("to-tunis",9), 74, 672, RED)}
         {cardTrains.map((tr:any,i:number)=>{
           const col = tr.stopped ? "#159947" : (tr.toGobaa ? BLUE : RED);
           const top = 210 + i*88;
