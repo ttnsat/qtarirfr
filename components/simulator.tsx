@@ -4,7 +4,7 @@ import { View, Text, Pressable, ScrollView, useWindowDimensions } from "react-na
 const ST = ["تونس","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة المدينة"];
 const SHORT = ["تونس","السيدة","الملاسين","الروضة","باردو","البرطال","منوبة","البرتقال","القباعة","القباعة المدينة"];
 const CUM = [0,4,6,8,14,19,21,23,25,29];
-const CAP: [number,number][] = [[0,34],[0,34],[0,-34],[-54,14],[-54,0],[-54,0],[-25,-10],[6,13],[-8,-55],[20,-55]];
+const CAP: [number,number][] = [[0,34],[0,34],[0,-34],[-54,14],[-54,0],[-54,0],[-65,-26],[33,-26],[-8,-55],[20,-55]];
 const BLUE = "#0057d9", RED = "#e30613", NAVY = "#0b2a5b";
 
 function mins(s: string) { const p = s.split(":"); return (+p[0]) * 60 + (+p[1]); }
@@ -37,7 +37,7 @@ export default function Simulator({ trips, holidays }: any) {
   const [sel, setSel] = useState<number | null>(null);
   useEffect(()=>{ const id=setInterval(()=>setNow(new Date()), 1000); return ()=>clearInterval(id); },[]);
   const scale = width / 360;
-  const H = 700 * scale;
+  const H = 660 * scale;
   const t = now.getHours()*60 + now.getMinutes() + now.getSeconds()/60;
   const iso = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
   const off = now.getDay()===0 || (holidays||[]).some((h:any)=>h.date===iso);
@@ -65,6 +65,8 @@ export default function Simulator({ trips, holidays }: any) {
         const nxt = active.filter((x:any)=>x.direction!=="to-gobaa" && mins(x.times[9])>t && mins(x.times[9])>=seq[9].m)
           .sort((a:any,b:any)=>mins(a.times[9])-mins(b.times[9]))[0];
         if (!nxt) continue;
+        const prevDep = Math.max(-1, ...active.filter((x:any)=>x.direction!=="to-gobaa" && mins(x.times[9])<=t).map((x:any)=>mins(x.times[9])));
+        if (seq[9].m <= prevDep) continue;
         if (out.some((x:any)=>x.waiting && x.arr===mins(nxt.times[9]))) continue;
         out.push({ n: nxt.trainNumber, toGobaa:false, pos: PATH.at(0.978), from:9, to:8, arr: mins(nxt.times[9]), stopped:true, waiting:true });
         continue;
