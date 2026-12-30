@@ -4,7 +4,7 @@ import { View, Text, Pressable, ScrollView, useWindowDimensions } from "react-na
 const ST = ["تونس","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة المدينة"];
 const SHORT = ["تونس","السيدة","الملاسين","الروضة","باردو","البرطال","منوبة","البرتقال","القباعة","القباعة المدينة"];
 const CUM = [0,4,6,8,14,19,21,23,25,29];
-const CAP: [number,number][] = [[60,140],[174,140],[248,95],[318,168],[228,336],[228,479],[318,534],[268,605],[173,556],[60,545]];
+const CAP: [number,number][] = [[60,142],[205,142],[292,82],[198,178],[232,355],[232,495],[202,552],[272,632],[175,602],[60,588]];
 const BLUE = "#0057d9", RED = "#e30613", NAVY = "#0b2a5b";
 
 function mins(s: string) { const p = s.split(":"); return (+p[0]) * 60 + (+p[1]); }
@@ -14,8 +14,8 @@ function buildPath() {
   const pts: {x:number;y:number}[] = [];
   const line = (a:number[], b:number[], n=200) => { for (let i=0;i<n;i++){ const t=i/n; pts.push({x:a[0]+(b[0]-a[0])*t, y:a[1]+(b[1]-a[1])*t}); } };
   const arc = (c:number[], r:number, a0:number, a1:number, n=60) => { for (let i=0;i<n;i++){ const a=(a0+(a1-a0)*i/n)*Math.PI/180; pts.push({x:c[0]+r*Math.cos(a), y:c[1]+r*Math.sin(a)}); } };
-  line([60,110],[180,110]); arc([180,200],90,-90,0); line([270,200],[270,500]); arc([180,500],90,0,90); line([180,590],[60,590]);
-  pts.push({x:60,y:590});
+  line([60,110],[235,110]); arc([235,195],85,-90,0); line([320,195],[320,545]); arc([235,545],85,0,90); line([235,630],[60,630]);
+  pts.push({x:60,y:630});
   const arcLen=[0];
   for (let i=1;i<pts.length;i++) arcLen.push(arcLen[i-1]+Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y));
   const total=arcLen[arcLen.length-1];
@@ -59,7 +59,16 @@ export default function Simulator({ trips, holidays }: any) {
       const toGobaa = tr.direction==="to-gobaa";
       const stops = tr.times.map((s:string,i:number)=>({ m: mins(s), idx:i }));
       const seq = toGobaa ? stops : [...stops].reverse();
-      if (t < seq[0].m || t > seq[9].m) continue;
+      if (t < seq[0].m) continue;
+      if (t > seq[9].m) {
+        if (!toGobaa) continue;
+        const nxt = active.filter((x:any)=>x.direction!=="to-gobaa" && mins(x.times[9])>t && mins(x.times[9])>=seq[9].m)
+          .sort((a:any,b:any)=>mins(a.times[9])-mins(b.times[9]))[0];
+        if (!nxt) continue;
+        if (out.some((x:any)=>x.waiting && x.arr===mins(nxt.times[9]))) continue;
+        out.push({ n: nxt.trainNumber, toGobaa:false, pos: PATH.at(1), from:9, to:8, arr: mins(nxt.times[9]), stopped:true, waiting:true });
+        continue;
+      }
       let f = CUM[seq[9].idx]/29, from = seq[9].idx, to = seq[9].idx, arr = seq[9].m, stopped = false;
       for (let i=0;i<9;i++){
         if (t>=seq[i].m && t<=seq[i+1].m){
@@ -100,17 +109,17 @@ export default function Simulator({ trips, holidays }: any) {
       <View style={{width, height:H}}>
         {segs}
         {depBox(nextDep("to-gobaa",0), 60, 66, BLUE)}
-        {depBox(nextDep("to-tunis",9), 60, 634, RED)}
+        {depBox(nextDep("to-tunis",9), 60, 672, RED)}
         {cardTrains.map((tr:any,i:number)=>{
           const col = tr.stopped ? "#159947" : (tr.toGobaa ? BLUE : RED);
-          const top = 205 + i*76;
+          const top = 210 + i*88;
           return (
-            <View key={"card"+i} style={{position:"absolute",left:16*scale,top:(top-34)*scale,width:124*scale,height:68*scale,backgroundColor:"#fff",borderRadius:16*scale,flexDirection:"row",overflow:"hidden"}}>
+            <View key={"card"+i} style={{position:"absolute",left:16*scale,top:(top-40)*scale,width:132*scale,height:80*scale,backgroundColor:"#fff",borderRadius:16*scale,flexDirection:"row",overflow:"hidden"}}>
               <View style={{width:7*scale,backgroundColor:col}} />
               <View style={{flex:1,alignItems:"center",justifyContent:"center",paddingHorizontal:4}}>
                 <Text style={{color:col,fontWeight:"bold",fontSize:17*scale}}>{tr.n}</Text>
-                <Text style={{color:NAVY,fontSize:11*scale,textAlign:"center"}}>{SHORT[tr.from]} ← {SHORT[tr.to]}</Text>
-                <Text style={{color:tr.stopped?"#159947":"#456",fontWeight:"bold",fontSize:15*scale}}>{tr.stopped ? "متوقف · "+fmt(tr.arr) : fmt(tr.arr)}</Text>
+                <Text numberOfLines={2} style={{color:NAVY,fontSize:11*scale,lineHeight:14*scale,textAlign:"center"}}>{tr.from===tr.to ? "وصل · "+SHORT[tr.to] : SHORT[tr.from]+" ← "+SHORT[tr.to]}</Text>
+                <Text style={{color:tr.stopped?"#159947":"#456",fontWeight:"bold",fontSize:14*scale,lineHeight:17*scale}}>{tr.waiting ? "يستنى · "+fmt(tr.arr) : tr.stopped ? "متوقف · "+fmt(tr.arr) : fmt(tr.arr)}</Text>
               </View>
             </View>
           );
