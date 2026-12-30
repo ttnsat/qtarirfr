@@ -4,7 +4,7 @@ import { View, Text, Pressable, ScrollView, useWindowDimensions } from "react-na
 const ST = ["تونس","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة المدينة"];
 const SHORT = ["تونس","السيدة","الملاسين","الروضة","باردو","البرطال","منوبة","البرتقال","القباعة","القباعة المدينة"];
 const CUM = [0,4,6,8,14,19,21,23,25,29];
-const CAP: [number,number][] = [[60,140],[174,140],[248,95],[305,168],[228,336],[228,479],[305,534],[295,588],[173,556],[60,545]];
+const CAP: [number,number][] = [[60,140],[174,140],[248,95],[318,168],[228,336],[228,479],[318,534],[268,605],[173,556],[60,545]];
 const BLUE = "#0057d9", RED = "#e30613", NAVY = "#0b2a5b";
 
 function mins(s: string) { const p = s.split(":"); return (+p[0]) * 60 + (+p[1]); }
@@ -60,17 +60,17 @@ export default function Simulator({ trips, holidays }: any) {
       const stops = tr.times.map((s:string,i:number)=>({ m: mins(s), idx:i }));
       const seq = toGobaa ? stops : [...stops].reverse();
       if (t < seq[0].m || t > seq[9].m) continue;
-      let f = CUM[seq[9].idx]/29, from = seq[9].idx, to = seq[9].idx, arr = seq[9].m;
+      let f = CUM[seq[9].idx]/29, from = seq[9].idx, to = seq[9].idx, arr = seq[9].m, stopped = false;
       for (let i=0;i<9;i++){
         if (t>=seq[i].m && t<=seq[i+1].m){
           const travelEnd = seq[i+1].m - 0.5;
           const r = t>=travelEnd ? 1 : Math.max(0,(t-seq[i].m)/Math.max(0.1,travelEnd-seq[i].m));
           f = (CUM[seq[i].idx] + (CUM[seq[i+1].idx]-CUM[seq[i].idx])*r)/29;
-          from = seq[i].idx; to = seq[i+1].idx; arr = seq[i+1].m;
+          from = seq[i].idx; to = seq[i+1].idx; arr = seq[i+1].m; stopped = r>=1;
           break;
         }
       }
-      out.push({ n: tr.trainNumber, toGobaa, pos: PATH.at(f), from, to, arr });
+      out.push({ n: tr.trainNumber, toGobaa, pos: PATH.at(f), from, to, arr, stopped });
     }
     return out;
   },[now]);
@@ -93,7 +93,7 @@ export default function Simulator({ trips, holidays }: any) {
     </View>
   );
 
-  const cardTrains = [trains.find((x:any)=>x.toGobaa), trains.find((x:any)=>!x.toGobaa)].filter(Boolean);
+  const cardTrains = trains;
 
   return (
     <ScrollView style={{flex:1,backgroundColor:"#e8f3fd"}} contentContainerStyle={{paddingBottom:24}}>
@@ -102,15 +102,15 @@ export default function Simulator({ trips, holidays }: any) {
         {depBox(nextDep("to-gobaa",0), 60, 66, BLUE)}
         {depBox(nextDep("to-tunis",9), 60, 634, RED)}
         {cardTrains.map((tr:any,i:number)=>{
-          const col = tr.toGobaa ? BLUE : RED;
-          const top = i===0 ? 232 : 336;
+          const col = tr.stopped ? "#159947" : (tr.toGobaa ? BLUE : RED);
+          const top = 205 + i*76;
           return (
-            <View key={"card"+i} style={{position:"absolute",left:16*scale,top:(top-46)*scale,width:124*scale,height:92*scale,backgroundColor:"#fff",borderRadius:16*scale,flexDirection:"row",overflow:"hidden"}}>
+            <View key={"card"+i} style={{position:"absolute",left:16*scale,top:(top-34)*scale,width:124*scale,height:68*scale,backgroundColor:"#fff",borderRadius:16*scale,flexDirection:"row",overflow:"hidden"}}>
               <View style={{width:7*scale,backgroundColor:col}} />
               <View style={{flex:1,alignItems:"center",justifyContent:"center",paddingHorizontal:4}}>
                 <Text style={{color:col,fontWeight:"bold",fontSize:17*scale}}>{tr.n}</Text>
                 <Text style={{color:NAVY,fontSize:11*scale,textAlign:"center"}}>{SHORT[tr.from]} ← {SHORT[tr.to]}</Text>
-                <Text style={{color:"#456",fontWeight:"bold",fontSize:16*scale}}>{fmt(tr.arr)}</Text>
+                <Text style={{color:tr.stopped?"#159947":"#456",fontWeight:"bold",fontSize:15*scale}}>{tr.stopped ? "متوقف · "+fmt(tr.arr) : fmt(tr.arr)}</Text>
               </View>
             </View>
           );
@@ -143,7 +143,7 @@ export default function Simulator({ trips, holidays }: any) {
           const off2 = tr.toGobaa ? -4 : 4;
           const x = tr.pos.x + tr.pos.nx*off2, y = tr.pos.y + tr.pos.ny*off2;
           const ang = tr.pos.ang + (tr.toGobaa ? 0 : 180);
-          const col = tr.toGobaa ? BLUE : RED;
+          const col = tr.stopped ? "#159947" : (tr.toGobaa ? BLUE : RED);
           return (
             <View key={i} style={{position:"absolute",left:x*scale-12*scale,top:y*scale-5*scale,width:24*scale,height:10*scale,backgroundColor:col,borderRadius:5*scale,borderWidth:1.5*scale,borderColor:"#fff",flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:3*scale,transform:[{rotate:ang+"deg"}]}}>
               <View style={{width:7*scale,height:4*scale,borderRadius:2*scale,backgroundColor:"#fff"}} />
