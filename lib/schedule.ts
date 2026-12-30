@@ -11,7 +11,7 @@ export interface Station {
 }
 
 export const STATIONS: Station[] = [
-  { id: "tunis", fr: "Tunis", ar: "تونس" },
+  { id: "tunis", fr: "Barcelone", ar: "برشلونة" },
   { id: "sayeda-manoubia", fr: "Sayda Mannoubia", ar: "السيدة المنوبية" },
   { id: "mellassine", fr: "Mellassine", ar: "الملاسين" },
   { id: "erraouda", fr: "Erraoudha", ar: "الروضة" },
@@ -20,7 +20,7 @@ export const STATIONS: Station[] = [
   { id: "mannouba", fr: "Mannouba", ar: "منوبة" },
   { id: "les-orangers", fr: "Les Orangers", ar: "حي البرتقال" },
   { id: "gobaa", fr: "Gobaa", ar: "القباعة" },
-  { id: "gobaa-ville", fr: "Gobaa Ville", ar: "القباعة المدينة" },
+  { id: "gobaa-ville", fr: "Gobaa 1", ar: "القباعة 1" },
 ];
 
 export interface TrainTrip {

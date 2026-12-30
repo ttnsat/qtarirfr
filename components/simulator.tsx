@@ -59,16 +59,20 @@ export default function Simulator({ trips, holidays }: any) {
       const toGobaa = tr.direction==="to-gobaa";
       const stops = tr.times.map((s:string,i:number)=>({ m: mins(s), idx:i }));
       const seq = toGobaa ? stops : [...stops].reverse();
-      if (t < seq[0].m) continue;
+      if (t < seq[0].m) {
+        const firstDep = Math.min(...active.filter((x:any)=>x.direction===tr.direction).map((x:any)=>mins(x.times[toGobaa?0:9])));
+        if (!toGobaa && seq[0].m===firstDep && !out.some((x:any)=>x.waiting && x.arr===seq[0].m))
+          out.push({ n: tr.trainNumber, toGobaa:false, pos: PATH.at(0.978), from:9, to:8, arr: seq[0].m, stopped:true, waiting:true });
+        continue;
+      }
       if (t > seq[9].m) {
-        if (!toGobaa) continue;
-        const nxt = active.filter((x:any)=>x.direction!=="to-gobaa" && mins(x.times[9])>t && mins(x.times[9])>=seq[9].m)
-          .sort((a:any,b:any)=>mins(a.times[9])-mins(b.times[9]))[0];
+                const nxt = active.filter((x:any)=>x.direction!==tr.direction && mins(x.times[toGobaa?9:0])>t && mins(x.times[toGobaa?9:0])>=seq[9].m)
+          .sort((a:any,b:any)=>mins(a.times[toGobaa?9:0])-mins(b.times[toGobaa?9:0]))[0];
         if (!nxt) continue;
-        const prevDep = Math.max(-1, ...active.filter((x:any)=>x.direction!=="to-gobaa" && mins(x.times[9])<=t).map((x:any)=>mins(x.times[9])));
+        const prevDep = Math.max(-1, ...active.filter((x:any)=>x.direction!==tr.direction && mins(x.times[toGobaa?9:0])<=t).map((x:any)=>mins(x.times[toGobaa?9:0])));
         if (seq[9].m <= prevDep) continue;
-        if (out.some((x:any)=>x.waiting && x.arr===mins(nxt.times[9]))) continue;
-        out.push({ n: nxt.trainNumber, toGobaa:false, pos: PATH.at(0.978), from:9, to:8, arr: mins(nxt.times[9]), stopped:true, waiting:true });
+        if (out.some((x:any)=>x.waiting && x.arr===mins(nxt.times[toGobaa?9:0]))) continue;
+        out.push({ n: nxt.trainNumber, toGobaa:!toGobaa, pos: PATH.at(toGobaa?0.978:0.022), from:toGobaa?9:0, to:toGobaa?8:1, arr: mins(nxt.times[toGobaa?9:0]), stopped:true, waiting:true });
         continue;
       }
       let f = CUM[seq[9].idx]/29, from = seq[9].idx, to = seq[9].idx, arr = seq[9].m, stopped = false;

@@ -34,7 +34,7 @@ export function DirectionLabel({ direction }: { direction: Direction }) {
   return (
     <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 6 }}>
       <MaterialCommunityIcons name={toGobaa ? "arrow-left-top" : "arrow-right-top"} size={16} color={C.teal} />
-      <Text style={{ color: C.navy, fontWeight: "800", fontSize: 15 }}>{toGobaa ? "تونس ← القباعة المدينة" : "القباعة المدينة ← تونس"}</Text>
+      <Text style={{ color: C.navy, fontWeight: "800", fontSize: 15 }}>{toGobaa ? "تونس ← القباعة 1" : "القباعة 1 ← تونس"}</Text>
     </View>
   );
 }
@@ -79,7 +79,7 @@ export function TripCard({ summary, expanded, onPress }: { summary: TripSummary;
         <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: C.teal }} /><View style={{ height: 1, backgroundColor: C.border, flex: 1 }} /><MaterialCommunityIcons name="train" size={18} color={C.teal} /><View style={{ height: 1, backgroundColor: C.border, flex: 1 }} /><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: C.gold }} />
       </View>
       <View style={{ flexDirection: "row-reverse", justifyContent: "space-between", marginTop: 8 }}><Text style={{ color: C.muted, fontSize: 12 }}>{endStation.ar}</Text><Text style={{ color: C.muted, fontSize: 12 }}>{endTime} وصول</Text></View>
-      {expanded ? <View style={{ borderTopWidth: 1, borderTopColor: C.border, marginTop: 14, paddingTop: 12, gap: 8 }}>{trip.times.map((time, index) => <View key={`${trip.id}-${index}`} style={{ flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" }}><Text style={{ color: C.ink, fontSize: 13, fontWeight: "700" }}>{trip.direction === "to-gobaa" ? `المحطة ${index + 1}` : `المحطة ${10 - index}`} · {trip.direction === "to-gobaa" ? "" : ""}{trip.direction === "to-gobaa" ? ["تونس", "السيدة المنوبية", "الملاسين", "الروضة", "باردو", "البرطال", "منوبة", "حي البرتقال", "القباعة", "القباعة المدينة"][index] : ["القباعة المدينة", "القباعة", "حي البرتقال", "منوبة", "البرطال", "باردو", "الروضة", "الملاسين", "السيدة المنوبية", "تونس"][index]}</Text><Text style={{ color: C.navy, fontSize: 15, fontWeight: "900", fontVariant: ["tabular-nums"] }}>{time}</Text></View>)}</View> : null}
+      {expanded ? <View style={{ borderTopWidth: 1, borderTopColor: C.border, marginTop: 14, paddingTop: 12, gap: 8 }}>{trip.times.map((time, index) => <View key={`${trip.id}-${index}`} style={{ flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" }}><Text style={{ color: C.ink, fontSize: 13, fontWeight: "700" }}>{trip.direction === "to-gobaa" ? `المحطة ${index + 1}` : `المحطة ${10 - index}`} · {trip.direction === "to-gobaa" ? "" : ""}{trip.direction === "to-gobaa" ? ["برشلونة", "السيدة المنوبية", "الملاسين", "الروضة", "باردو", "البرطال", "منوبة", "حي البرتقال", "القباعة", "القباعة 1"][index] : ["القباعة 1", "القباعة", "حي البرتقال", "منوبة", "البرطال", "باردو", "الروضة", "الملاسين", "السيدة المنوبية", "برشلونة"][index]}</Text><Text style={{ color: C.navy, fontSize: 15, fontWeight: "900", fontVariant: ["tabular-nums"] }}>{time}</Text></View>)}</View> : null}
       <View style={{ alignItems: "center", marginTop: 12 }}><Text style={{ color: C.teal, fontSize: 12, fontWeight: "800" }}>{expanded ? "إخفاء المحطات" : "عرض أوقات المحطات العشر"}</Text></View>
     </Pressable>
   );
