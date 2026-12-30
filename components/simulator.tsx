@@ -4,7 +4,7 @@ import { View, Text, Pressable, ScrollView, useWindowDimensions } from "react-na
 const ST = ["تونس","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة المدينة"];
 const SHORT = ["تونس","السيدة","الملاسين","الروضة","باردو","البرطال","منوبة","البرتقال","القباعة","القباعة المدينة"];
 const CUM = [0,4,6,8,14,19,21,23,25,29];
-const CAP: [number,number][] = [[60,142],[205,142],[292,82],[198,178],[232,355],[232,495],[202,552],[272,632],[175,602],[60,588]];
+const CAP: [number,number][] = [[0,34],[0,34],[0,-34],[-54,0],[-54,0],[-54,0],[-54,0],[-48,30],[0,-34],[18,-44]];
 const BLUE = "#0057d9", RED = "#e30613", NAVY = "#0b2a5b";
 
 function mins(s: string) { const p = s.split(":"); return (+p[0]) * 60 + (+p[1]); }
@@ -66,7 +66,7 @@ export default function Simulator({ trips, holidays }: any) {
           .sort((a:any,b:any)=>mins(a.times[9])-mins(b.times[9]))[0];
         if (!nxt) continue;
         if (out.some((x:any)=>x.waiting && x.arr===mins(nxt.times[9]))) continue;
-        out.push({ n: nxt.trainNumber, toGobaa:false, pos: PATH.at(1), from:9, to:8, arr: mins(nxt.times[9]), stopped:true, waiting:true });
+        out.push({ n: nxt.trainNumber, toGobaa:false, pos: PATH.at(0.978), from:9, to:8, arr: mins(nxt.times[9]), stopped:true, waiting:true });
         continue;
       }
       let f = CUM[seq[9].idx]/29, from = seq[9].idx, to = seq[9].idx, arr = seq[9].m, stopped = false;
@@ -108,8 +108,8 @@ export default function Simulator({ trips, holidays }: any) {
     <ScrollView style={{flex:1,backgroundColor:"#e8f3fd"}} contentContainerStyle={{paddingBottom:24}}>
       <View style={{width, height:H}}>
         {segs}
-        {depBox(nextDep("to-gobaa",0), 60, 66, BLUE)}
-        {depBox(nextDep("to-tunis",9), 60, 672, RED)}
+        {depBox(nextDep("to-gobaa",0), 74, 62, BLUE)}
+        {depBox(nextDep("to-tunis",9), 74, 672, RED)}
         {cardTrains.map((tr:any,i:number)=>{
           const col = tr.stopped ? "#159947" : (tr.toGobaa ? BLUE : RED);
           const top = 210 + i*88;
@@ -125,7 +125,7 @@ export default function Simulator({ trips, holidays }: any) {
           );
         })}
         {SHORT.map((name,i)=>{
-          const p=ST_POS[i], cap=CAP[i];
+          const p=ST_POS[i], cap=[p.x+CAP[i][0],p.y+CAP[i][1]];
           const last = i===9;
           return (
             <React.Fragment key={name+i}>
