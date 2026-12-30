@@ -65,7 +65,7 @@ export default function Simulator({ trips, holidays }: any) {
           out.push({ n: tr.trainNumber, toGobaa:false, pos: PATH.at(0.978), from:9, to:8, arr: seq[0].m, stopped:true, waiting:true });
         continue;
       }
-      if (t > seq[9].m) {
+      if (toGobaa && t > seq[9].m) {
                 const nxt = active.filter((x:any)=>x.direction!==tr.direction && mins(x.times[toGobaa?9:0])>t && mins(x.times[toGobaa?9:0])>=seq[9].m)
           .sort((a:any,b:any)=>mins(a.times[toGobaa?9:0])-mins(b.times[toGobaa?9:0]))[0];
         if (!nxt) continue;
