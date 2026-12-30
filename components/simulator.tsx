@@ -1,79 +1,142 @@
-import React,{useEffect,useMemo,useState} from "react";
-import {View,Text,useWindowDimensions} from "react-native";
-import {isTripOperating} from "@/lib/schedule";
-const ST=["تونس","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة المدينة"];
-const mins=(s:string)=>{const[a,b]=s.split(":").map(Number);return a*60+b};
-export default function Simulator({trips=[],holidays=[]}:any){
- const{width,height}=useWindowDimensions();
- const[now,setNow]=useState(new Date());
- useEffect(()=>{const id=setInterval(()=>setNow(new Date()),15000);return()=>clearInterval(id)},[]);
- const trains=useMemo(()=>{
-  const t=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
-  const out:any[]=[];
-  for(const tr of trips){
-   if(!isTripOperating(tr,now,holidays))continue;
-   const toTunis=tr.direction==="to-tunis";
-   // Reverse the whole route for Tunis-bound trains so time always increases.
-   const route=toTunis?[...tr.times].reverse():tr.times;
-   const stops=route.map((value:string,i:number)=>({m:mins(value),idx:toTunis?9-i:i}));
-   if(t<stops[0].m||t>stops[9].m)continue;
-   let pos=stops[0].idx,status="",stopped=false;
-   const atStop=stops.find(stop=>t>=stop.m&&t<stop.m+1);
-   if(atStop){
-    pos=atStop.idx;stopped=true;status="متوقف الآن في محطة "+ST[atStop.idx];
-   }else{
-    for(let i=0;i<9;i++){const a=stops[i],b=stops[i+1];
-     if(t>=a.m&&t<b.m){
-      const f=b.m===a.m?0:(t-a.m)/(b.m-a.m);
-      pos=a.idx+(b.idx-a.idx)*f;
-      status="بين "+ST[a.idx]+" و"+ST[b.idx];
-      break}}
-   }
-   out.push({num:tr.trainNumber,toTunis,pos,status,stopped});
+import React, { useEffect, useMemo, useState } from "react";
+import { View, Text, Pressable, ScrollView, useWindowDimensions } from "react-native";
+
+const ST = ["تونس","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة المدينة"];
+const CUM = [0,4,6,8,14,19,21,23,25,29];
+const CAP: [number,number][] = [[0,82],[-155,90],[-135,95],[-132,0],[-122,-18],[132,0],[112,0],[200,-125],[30,-105],[-145,-88]];
+const CX = [170,520,820,900,880,760,520,300,185,175,300,600,905];
+const CY = [240,240,300,430,610,790,950,1080,1240,1420,1580,1660,1660];
+
+function mins(s: string) { const p = s.split(":"); return (+p[0]) * 60 + (+p[1]); }
+function fmt(m: number) { const h = Math.floor(m / 60) % 24, mm = Math.floor(m % 60); return (h < 10 ? "0" : "") + h + ":" + (mm < 10 ? "0" : "") + mm; }
+
+function buildCurve() {
+  const pts: {x:number;y:number}[] = [];
+  const P = CX.map((x,i)=>({x, y:CY[i]}));
+  const ext = [P[0], ...P, P[P.length-1]];
+  for (let i=1;i<ext.length-2;i++){
+    const p0=ext[i-1],p1=ext[i],p2=ext[i+1],p3=ext[i+2];
+    for (let j=0;j<60;j++){
+      const t=j/60,t2=t*t,t3=t2*t;
+      pts.push({
+        x:0.5*((2*p1.x)+(-p0.x+p2.x)*t+(2*p0.x-5*p1.x+4*p2.x-p3.x)*t2+(-p0.x+3*p1.x-3*p2.x+p3.x)*t3),
+        y:0.5*((2*p1.y)+(-p0.y+p2.y)*t+(2*p0.y-5*p1.y+4*p2.y-p3.y)*t2+(-p0.y+3*p1.y-3*p2.y+p3.y)*t3),
+      });
+    }
   }
-  return out;
- },[trips,holidays,now]);
- const W=width,H=Math.max(520,height-218);
- const p0={x:W-58,y:24},p1={x:58,y:H-24};const bw=trains.length<=2?128:trains.length===3?118:108;const bf=trains.length<=2?16:trains.length===3?15:14;const sf=trains.length<=3?12:11;
- const dx=p1.x-p0.x,dy=p1.y-p0.y;
- const len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)*180/Math.PI;
- const nx=-dy/len,ny=dx/len;
- const pt=(i:number)=>{const t=i/9,b=-52*Math.sin(Math.PI*t);return{x:p0.x+dx*t+nx*b,y:p0.y+dy*t+ny*b};};
- const tang=(i:number)=>{const a=pt(Math.max(0,i-0.15)),c=pt(Math.min(9,i+0.15));return Math.atan2(c.y-a.y,c.x-a.x)*180/Math.PI;};
- const lane=(o:number,color:string)=>Array.from({length:36},(_,k)=>{const a=pt(k/4),c=pt((k+1)/4);const mx=(a.x+c.x)/2+nx*o,my=(a.y+c.y)/2+ny*o;const sl=Math.hypot(c.x-a.x,c.y-a.y)+2;const sa=Math.atan2(c.y-a.y,c.x-a.x)*180/Math.PI;return <View key={color+k} style={{position:"absolute",left:mx-sl/2,top:my-2,width:sl,height:4,borderRadius:2,backgroundColor:color,transform:[{rotate:sa+"deg"}]}}/>;});
- return <View style={{flex:1,backgroundColor:"#EAF3FC",paddingTop:34}}>
-  <View style={{height:52,margin:10,borderRadius:16,backgroundColor:"#1D4ED8",alignItems:"center",justifyContent:"center"}}>
-   <Text style={{color:"#fff",fontSize:20,fontWeight:"800"}}>RFR Ligne D</Text>
-   <Text style={{color:"#DBEAFE",fontSize:12}}>تونس ⇄ القباعة المدينة</Text>
-  </View>
-  <View style={{height:H,position:"relative"}}>
-   {lane(9,"#2563EB")}{lane(-9,"#DC2626")}
-   {ST.map((name,i)=>{const p=pt(i);const w=name.length>9?76:62;const right=p.x+18+w<W;
-    return <View key={name}>
-     {[9,-9].map(o=><View key={o} style={{position:"absolute",left:p.x+nx*o-3.5,top:p.y+ny*o-3.5,width:7,height:7,borderRadius:4,backgroundColor:"#fff",borderWidth:2,borderColor:o>0?"#2563EB":"#DC2626"}}/>)}
-     <View style={{position:"absolute",top:p.y-(i===1?19:12),left:right?p.x+18:p.x-18-w,width:w,paddingVertical:2,borderRadius:12,backgroundColor:"#fff",borderWidth:1,borderColor:"#BFDBFE"}}>
-      <Text style={{textAlign:"center",fontWeight:"800",color:"#1E3A8A",fontSize:11}}>{i===1?"السيدة\nالمنوبية":name}</Text>
-     </View>
-    </View>})}
-   {trains.map((tr:any,i:number)=>{
-    const p=pt(tr.pos);const o=tr.toTunis?9:-9;
-    const color=tr.stopped?"#16A34A":tr.toTunis?"#DC2626":"#2563EB";
-    const ta=tang(tr.pos);const rot=(tr.toTunis?ta+180:ta)+90;
-    return <View key={i} style={{position:"absolute",left:p.x+nx*o-7,top:p.y+ny*o-22,width:14,height:44,borderRadius:8,backgroundColor:color,borderWidth:2,borderColor:"#fff",alignItems:"center",transform:[{rotate:rot+"deg"}]}}>
-     <View style={{width:7,height:9,borderRadius:3,backgroundColor:"#0F172A",marginTop:3}}/>
-     <View style={{width:8,height:3,backgroundColor:"#E2E8F0",marginTop:4}}/>
-     <View style={{width:8,height:3,backgroundColor:"#E2E8F0",marginTop:4}}/>
-    </View>})}
-   <View style={{position:"absolute",left:10,top:6,gap:trains.length>3?5:8}}>
-    {trains.map((tr:any,i:number)=>{
-     const color=tr.stopped?"#16A34A":tr.toTunis?"#DC2626":"#2563EB";
-     return <View key={i} style={{width:bw,borderRadius:14,backgroundColor:"#fff",overflow:"hidden",borderWidth:1,borderColor:"#CBD5E1"}}>
-      <Text style={{backgroundColor:color,color:"#fff",textAlign:"center",fontWeight:"900",fontSize:bf,paddingVertical:3}}>{tr.num}</Text>
-      <Text style={{textAlign:"center",fontWeight:"800",fontSize:sf,paddingTop:4}}>{tr.toTunis?"↑ إلى تونس":"↓ إلى القباعة"}</Text>
-      <Text style={{textAlign:"center",fontSize:sf,paddingBottom:6,paddingHorizontal:4}}>{tr.status}</Text>
-     </View>})}
-   </View>
-   {trains.length===0?<Text style={{position:"absolute",top:H/2,alignSelf:"center",fontWeight:"800",color:"#64748B"}}>لا قطار يمشي الآن</Text>:null}
-  </View>
- </View>;
+  pts.push(P[P.length-1]);
+  const arc=[0];
+  for (let i=1;i<pts.length;i++) arc.push(arc[i-1]+Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y));
+  const total=arc[arc.length-1];
+  const at=(f:number)=>{
+    const target=f*total; let lo=0,hi=arc.length-1;
+    while(lo<hi){const mid=(lo+hi)>>1; if(arc[mid]<target) lo=mid+1; else hi=mid;}
+    return pts[lo];
+  };
+  return { pts, at };
+}
+const CURVE = buildCurve();
+const ST_POS = CUM.map(c => CURVE.at(c/29));
+
+export default function Simulator({ trips, holidays }: any) {
+  const { width } = useWindowDimensions();
+  const [now, setNow] = useState(new Date());
+  const [sel, setSel] = useState<number | null>(null);
+  useEffect(()=>{ const id=setInterval(()=>setNow(new Date()), 1000); return ()=>clearInterval(id); },[]);
+  const scale = width / 1080;
+  const H = 1920 * scale;
+  const t = now.getHours()*60 + now.getMinutes() + now.getSeconds()/60;
+  const iso = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+  const off = now.getDay()===0 || (holidays||[]).some((h:any)=>h.date===iso);
+  const active = (trips||[]).filter((tr:any)=> tr.serviceCode==="A" ? !off : tr.serviceCode==="B" ? off : true);
+  const nextDep = (dir:string, idx:number) => {
+    const list = active.filter((tr:any)=> (dir==="to-gobaa") === (tr.direction==="to-gobaa")).map((tr:any)=>mins(tr.times[idx])).filter((m:number)=>m>=t).sort((a:number,b:number)=>a-b);
+    return list.length ? fmt(list[0]) : "--:--";
+  };
+  const nextTimes = (dir:string, idx:number) => active.filter((tr:any)=> (dir==="to-gobaa") === (tr.direction==="to-gobaa")).map((tr:any)=>({ n: tr.trainNumber, m: mins(tr.times[idx]) })).filter((x:any)=>x.m>=t).sort((a:any,b:any)=>a.m-b.m).slice(0,3);
+  const trains = useMemo(()=>{
+    const out:any[]=[];
+    for (const tr of active){
+      const toGobaa = tr.direction==="to-gobaa";
+      const stops = tr.times.map((s:string,i:number)=>({ m: mins(s), idx:i }));
+      const seq = toGobaa ? stops : [...stops].reverse();
+      if (t < seq[0].m || t > seq[9].m) continue;
+      let f = CUM[seq[9].idx]/29;
+      for (let i=0;i<9;i++){
+        if (t>=seq[i].m && t<=seq[i+1].m){
+          const r = seq[i+1].m===seq[i].m ? 0 : (t-seq[i].m)/(seq[i+1].m-seq[i].m);
+          f = (CUM[seq[i].idx] + (CUM[seq[i+1].idx]-CUM[seq[i].idx])*r)/29;
+          break;
+        }
+      }
+      out.push({ n: tr.trainNumber, toGobaa, pos: CURVE.at(f) });
+    }
+    return out;
+  },[now]);
+  const segs:any[]=[];
+  const pts=CURVE.pts;
+  for (let i=0;i<pts.length-4;i+=4){
+    const a=pts[i], b=pts[i+4];
+    const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy);
+    if (!len) continue;
+    const nx=-dy/len, ny=dx/len, ang=Math.atan2(dy,dx)*180/Math.PI;
+    for (const pair of [[11,"#0057d9"],[-11,"#e30613"]] as any[]){
+      const off2=pair[0], col=pair[1];
+      segs.push(<View key={i+"-"+col} style={{position:"absolute",left:(a.x+nx*off2)*scale,top:(a.y+ny*off2)*scale-3,width:len*scale+2,height:6,borderRadius:3,backgroundColor:col,transform:[{rotate:ang+"deg"}],transformOrigin:"0 50%"}} />);
+    }
+  }
+  const depBox=(label:string,time:string,left:number,top:number)=>(
+    <View style={{position:"absolute",left:left*scale,top:top*scale,backgroundColor:"#0b2a5b",borderRadius:14,paddingHorizontal:12,paddingVertical:6,alignItems:"center"}}>
+      <Text style={{color:"#fff",fontSize:11}}>{label}</Text>
+      <Text style={{color:"#fff",fontSize:20,fontWeight:"bold"}}>{time}</Text>
+    </View>
+  );
+  return (
+    <ScrollView style={{flex:1,backgroundColor:"#e8f3fd"}} contentContainerStyle={{paddingBottom:24}}>
+      <View style={{width, height:H}}>
+        {segs}
+        {depBox("الانطلاق من تونس", nextDep("to-gobaa",0), 90, 60)}
+        {depBox("الانطلاق من القباعة المدينة", nextDep("to-tunis",9), 640, 1760)}
+        {ST.map((name,i)=>{
+          const p=ST_POS[i], cap=CAP[i];
+          return (
+            <React.Fragment key={name}>
+              <Pressable onPress={()=>setSel(i)} style={{position:"absolute",left:(p.x+cap[0])*scale-90,top:(p.y+cap[1])*scale-17,width:180,height:34,alignItems:"center",justifyContent:"center"}}>
+                <View style={{backgroundColor:"#fff",borderRadius:17,paddingHorizontal:12,height:34,alignItems:"center",justifyContent:"center",borderWidth: sel===i?2:0,borderColor:"#0057d9"}}>
+                  <Text style={{color:"#0b2a5b",fontWeight:"bold",fontSize:14,textAlign:"center"}}>{name}</Text>
+                </View>
+              </Pressable>
+              <Pressable onPress={()=>setSel(i)} style={{position:"absolute",left:p.x*scale-14,top:p.y*scale-14,width:28,height:28,borderRadius:14,backgroundColor:"#fff",borderWidth:3,borderColor:"#0057d9",alignItems:"center",justifyContent:"center"}}>
+                <View style={{width:10,height:10,borderRadius:5,backgroundColor:"#0057d9"}} />
+              </Pressable>
+            </React.Fragment>
+          );
+        })}
+        {trains.map((tr:any,i:number)=>(
+          <View key={i} style={{position:"absolute",left:tr.pos.x*scale-22,top:tr.pos.y*scale-13,backgroundColor:tr.toGobaa?"#0057d9":"#e30613",borderRadius:13,paddingHorizontal:8,height:26,alignItems:"center",justifyContent:"center",borderWidth:2,borderColor:"#fff"}}>
+            <Text style={{color:"#fff",fontWeight:"bold",fontSize:13}}>{tr.n}</Text>
+          </View>
+        ))}
+      </View>
+      <View style={{marginHorizontal:16,backgroundColor:"#fff",borderRadius:16,padding:16,minHeight:110}}>
+        {sel===null ? (
+          <Text style={{color:"#456",textAlign:"center",fontSize:15}}>اضغط على اسم أي محطة باش تشوف التوقيت في الاتجاهين</Text>
+        ) : (
+          <View>
+            <Text style={{color:"#0b2a5b",fontWeight:"bold",fontSize:18,textAlign:"center",marginBottom:10}}>{ST[sel]}</Text>
+            <View style={{flexDirection:"row",justifyContent:"space-between"}}>
+              <View style={{flex:1,alignItems:"center"}}>
+                <Text style={{color:"#e30613",fontWeight:"bold",marginBottom:6}}>اتجاه تونس</Text>
+                {nextTimes("to-tunis",sel).map((x:any,i:number)=>(<Text key={i} style={{fontSize:16,color:"#0b2a5b"}}>{fmt(x.m)} · {x.n}</Text>))}
+              </View>
+              <View style={{flex:1,alignItems:"center"}}>
+                <Text style={{color:"#0057d9",fontWeight:"bold",marginBottom:6}}>اتجاه القباعة المدينة</Text>
+                {nextTimes("to-gobaa",sel).map((x:any,i:number)=>(<Text key={i} style={{fontSize:16,color:"#0b2a5b"}}>{fmt(x.m)} · {x.n}</Text>))}
+              </View>
+            </View>
+          </View>
+        )}
+      </View>
+    </ScrollView>
+  );
 }
