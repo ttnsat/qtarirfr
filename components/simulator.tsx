@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, Pressable, ScrollView, useWindowDimensions } from "react-native";
 
-const ST = ["تونس","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة المدينة"];
-const SHORT = ["تونس","السيدة","الملاسين","الروضة","باردو","البرطال","منوبة","البرتقال","القباعة","القباعة المدينة"];
+const ST = ["برشلونة","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة 1"];
+const SHORT = ["برشلونة","السيدة","الملاسين","الروضة","باردو","البرطال","منوبة","البرتقال","القباعة","القباعة 1"];
 const CUM = [0,4,6,8,14,19,21,23,25,29];
 const CAP: [number,number][] = [[-44,0],[-44,0],[-44,0],[-44,0],[-44,0],[-44,0],[-44,0],[-44,0],[-44,0],[-44,0]];
 const BLUE = "#0057d9", RED = "#e30613", NAVY = "#0b2a5b";
@@ -14,8 +14,8 @@ function buildPath() {
   const pts: {x:number;y:number}[] = [];
   const line = (a:number[], b:number[], n=200) => { for (let i=0;i<n;i++){ const t=i/n; pts.push({x:a[0]+(b[0]-a[0])*t, y:a[1]+(b[1]-a[1])*t}); } };
   const arc = (c:number[], r:number, a0:number, a1:number, n=60) => { for (let i=0;i<n;i++){ const a=(a0+(a1-a0)*i/n)*Math.PI/180; pts.push({x:c[0]+r*Math.cos(a), y:c[1]+r*Math.sin(a)}); } };
-  line([285,40],[285,695]);
-  pts.push({x:285,y:695});
+  line([285,55],[285,675]);
+  pts.push({x:285,y:675});
   const arcLen=[0];
   for (let i=1;i<pts.length;i++) arcLen.push(arcLen[i-1]+Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y));
   const total=arcLen[arcLen.length-1];
@@ -37,7 +37,7 @@ export default function Simulator({ trips, holidays }: any) {
   const [sel, setSel] = useState<number | null>(null);
   useEffect(()=>{ const id=setInterval(()=>setNow(new Date()), 1000); return ()=>clearInterval(id); },[]);
   const scale = width / 360;
-  const H = 715 * scale;
+  const H = 700 * scale;
   const t = now.getHours()*60 + now.getMinutes() + now.getSeconds()/60;
   const iso = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
   const off = now.getDay()===0 || (holidays||[]).some((h:any)=>h.date===iso);
@@ -129,11 +129,11 @@ export default function Simulator({ trips, holidays }: any) {
           const last = i===9;
           return (
             <React.Fragment key={name+i}>
-              <Pressable onPress={()=>setSel(sel===i?null:i)} style={{position:"absolute",left:(Math.min(292,Math.max(68,cap[0]))-64)*scale,top:(cap[1]-27)*scale,width:128*scale,height:54*scale,alignItems:"center",justifyContent:"center"}}>
+              <Pressable onPress={()=>setSel(sel===i?null:i)} style={{position:"absolute",left:(Math.min(292,Math.max(68,cap[0]))-(sel===i?96:64))*scale,top:Math.max(4,Math.min(642,cap[1]-27))*scale,width:128*scale,height:54*scale,alignItems:"center",justifyContent:"center"}}>
                 {sel===i ? (
                 <View style={{backgroundColor:"#fff",borderRadius:16*scale,width:128*scale,minHeight:54*scale,alignItems:"center",justifyContent:"center",borderWidth:2,borderColor:BLUE}}>
-                  {i!==0 && <Text style={{color:RED,fontWeight:"bold",fontSize:13*scale}}>{nextDep("to-tunis",i)}  إلى تونس</Text>}
-                  {i!==9 && <Text style={{color:BLUE,fontWeight:"bold",fontSize:13*scale}}>{nextDep("to-gobaa",i)}  إلى القباعة</Text>}
+                  {i!==0 && <Text style={{color:RED,fontWeight:"bold",fontSize:13*scale}}>{nextDep("to-tunis",i)}  إلى برشلونة</Text>}
+                  {i!==9 && <Text style={{color:BLUE,fontWeight:"bold",fontSize:13*scale}}>{nextDep("to-gobaa",i)}  إلى القباعة 1</Text>}
                 </View>
                 ) : (
                 <View style={{backgroundColor:"#fff",borderRadius:(last?16:14)*scale,paddingHorizontal:10*scale,minHeight:(last?54:28)*scale,alignItems:"center",justifyContent:"center"}}>
