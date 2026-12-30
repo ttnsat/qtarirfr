@@ -4,7 +4,7 @@ import { View, Text, Pressable, ScrollView, useWindowDimensions } from "react-na
 const ST = ["تونس","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة المدينة"];
 const SHORT = ["تونس","السيدة","الملاسين","الروضة","باردو","البرطال","منوبة","البرتقال","القباعة","القباعة المدينة"];
 const CUM = [0,4,6,8,14,19,21,23,25,29];
-const CAP: [number,number][] = [[-134,0],[-134,0],[-134,0],[-134,0],[-134,0],[-134,0],[-134,0],[-134,0],[-134,0],[-134,0]];
+const CAP: [number,number][] = [[-44,0],[-44,0],[-44,0],[-44,0],[-44,0],[-44,0],[-44,0],[-44,0],[-44,0],[-44,0]];
 const BLUE = "#0057d9", RED = "#e30613", NAVY = "#0b2a5b";
 
 function mins(s: string) { const p = s.split(":"); return (+p[0]) * 60 + (+p[1]); }
@@ -14,8 +14,8 @@ function buildPath() {
   const pts: {x:number;y:number}[] = [];
   const line = (a:number[], b:number[], n=200) => { for (let i=0;i<n;i++){ const t=i/n; pts.push({x:a[0]+(b[0]-a[0])*t, y:a[1]+(b[1]-a[1])*t}); } };
   const arc = (c:number[], r:number, a0:number, a1:number, n=60) => { for (let i=0;i<n;i++){ const a=(a0+(a1-a0)*i/n)*Math.PI/180; pts.push({x:c[0]+r*Math.cos(a), y:c[1]+r*Math.sin(a)}); } };
-  line([300,40],[300,640]);
-  pts.push({x:300,y:640});
+  line([285,40],[285,695]);
+  pts.push({x:285,y:695});
   const arcLen=[0];
   for (let i=1;i<pts.length;i++) arcLen.push(arcLen[i-1]+Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y));
   const total=arcLen[arcLen.length-1];
@@ -37,7 +37,7 @@ export default function Simulator({ trips, holidays }: any) {
   const [sel, setSel] = useState<number | null>(null);
   useEffect(()=>{ const id=setInterval(()=>setNow(new Date()), 1000); return ()=>clearInterval(id); },[]);
   const scale = width / 360;
-  const H = 660 * scale;
+  const H = 715 * scale;
   const t = now.getHours()*60 + now.getMinutes() + now.getSeconds()/60;
   const iso = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
   const off = now.getDay()===0 || (holidays||[]).some((h:any)=>h.date===iso);
