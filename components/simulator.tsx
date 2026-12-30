@@ -4,7 +4,7 @@ import { View, Text, Pressable, ScrollView, useWindowDimensions } from "react-na
 const ST = ["تونس","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة المدينة"];
 const SHORT = ["تونس","السيدة","الملاسين","الروضة","باردو","البرطال","منوبة","البرتقال","القباعة","القباعة المدينة"];
 const CUM = [0,4,6,8,14,19,21,23,25,29];
-const CAP: [number,number][] = [[60,144],[172,144],[241,76],[315,156],[222,336],[222,487],[315,546],[240,624],[179,556],[60,540]];
+const CAP: [number,number][] = [[60,140],[174,140],[248,95],[305,168],[228,336],[228,479],[305,534],[295,588],[173,556],[60,545]];
 const BLUE = "#0057d9", RED = "#e30613", NAVY = "#0b2a5b";
 
 function mins(s: string) { const p = s.split(":"); return (+p[0]) * 60 + (+p[1]); }
@@ -14,7 +14,7 @@ function buildPath() {
   const pts: {x:number;y:number}[] = [];
   const line = (a:number[], b:number[], n=200) => { for (let i=0;i<n;i++){ const t=i/n; pts.push({x:a[0]+(b[0]-a[0])*t, y:a[1]+(b[1]-a[1])*t}); } };
   const arc = (c:number[], r:number, a0:number, a1:number, n=60) => { for (let i=0;i<n;i++){ const a=(a0+(a1-a0)*i/n)*Math.PI/180; pts.push({x:c[0]+r*Math.cos(a), y:c[1]+r*Math.sin(a)}); } };
-  line([60,110],[234,110]); arc([234,146],36,-90,0); line([270,146],[270,554]); arc([234,554],36,0,90); line([234,590],[60,590]);
+  line([60,110],[180,110]); arc([180,200],90,-90,0); line([270,200],[270,500]); arc([180,500],90,0,90); line([180,590],[60,590]);
   pts.push({x:60,y:590});
   const arcLen=[0];
   for (let i=1;i<pts.length;i++) arcLen.push(arcLen[i-1]+Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y));
@@ -63,7 +63,8 @@ export default function Simulator({ trips, holidays }: any) {
       let f = CUM[seq[9].idx]/29, from = seq[9].idx, to = seq[9].idx, arr = seq[9].m;
       for (let i=0;i<9;i++){
         if (t>=seq[i].m && t<=seq[i+1].m){
-          const r = seq[i+1].m===seq[i].m ? 0 : (t-seq[i].m)/(seq[i+1].m-seq[i].m);
+          const travelEnd = seq[i+1].m - 0.5;
+          const r = t>=travelEnd ? 1 : Math.max(0,(t-seq[i].m)/Math.max(0.1,travelEnd-seq[i].m));
           f = (CUM[seq[i].idx] + (CUM[seq[i+1].idx]-CUM[seq[i].idx])*r)/29;
           from = seq[i].idx; to = seq[i+1].idx; arr = seq[i+1].m;
           break;
@@ -102,7 +103,7 @@ export default function Simulator({ trips, holidays }: any) {
         {depBox(nextDep("to-tunis",9), 60, 634, RED)}
         {cardTrains.map((tr:any,i:number)=>{
           const col = tr.toGobaa ? BLUE : RED;
-          const top = i===0 ? 240 : 332;
+          const top = i===0 ? 232 : 336;
           return (
             <View key={"card"+i} style={{position:"absolute",left:16*scale,top:(top-46)*scale,width:124*scale,height:92*scale,backgroundColor:"#fff",borderRadius:16*scale,flexDirection:"row",overflow:"hidden"}}>
               <View style={{width:7*scale,backgroundColor:col}} />
@@ -119,13 +120,20 @@ export default function Simulator({ trips, holidays }: any) {
           const last = i===9;
           return (
             <React.Fragment key={name+i}>
-              <Pressable onPress={()=>setSel(i)} style={{position:"absolute",left:(cap[0]-42)*scale,top:(cap[1]-(last?27:14))*scale,width:84*scale,height:(last?54:28)*scale,alignItems:"center",justifyContent:"center"}}>
-                <View style={{backgroundColor:"#fff",borderRadius:(last?16:14)*scale,paddingHorizontal:10*scale,minHeight:(last?54:28)*scale,alignItems:"center",justifyContent:"center",borderWidth: sel===i?2:0,borderColor:BLUE}}>
+              <Pressable onPress={()=>setSel(sel===i?null:i)} style={{position:"absolute",left:(Math.min(292,Math.max(68,cap[0]))-64)*scale,top:(cap[1]-27)*scale,width:128*scale,height:54*scale,alignItems:"center",justifyContent:"center"}}>
+                {sel===i ? (
+                <View style={{backgroundColor:"#fff",borderRadius:16*scale,width:128*scale,minHeight:54*scale,alignItems:"center",justifyContent:"center",borderWidth:2,borderColor:BLUE}}>
+                  {i!==0 && <Text style={{color:RED,fontWeight:"bold",fontSize:13*scale}}>{nextDep("to-tunis",i)}  إلى تونس</Text>}
+                  {i!==9 && <Text style={{color:BLUE,fontWeight:"bold",fontSize:13*scale}}>{nextDep("to-gobaa",i)}  إلى القباعة</Text>}
+                </View>
+                ) : (
+                <View style={{backgroundColor:"#fff",borderRadius:(last?16:14)*scale,paddingHorizontal:10*scale,minHeight:(last?54:28)*scale,alignItems:"center",justifyContent:"center"}}>
                   {last ? (<><Text style={{color:NAVY,fontWeight:"bold",fontSize:13*scale,textAlign:"center"}}>القباعة</Text><Text style={{color:NAVY,fontWeight:"bold",fontSize:13*scale,textAlign:"center"}}>المدينة</Text></>)
                         : <Text style={{color:NAVY,fontWeight:"bold",fontSize:13*scale,textAlign:"center"}}>{name}</Text>}
                 </View>
+                )}
               </Pressable>
-              <Pressable onPress={()=>setSel(i)} style={{position:"absolute",left:p.x*scale-5*scale,top:p.y*scale-5*scale,width:10*scale,height:10*scale,borderRadius:5*scale,backgroundColor:"#fff",borderWidth:2*scale,borderColor:BLUE,alignItems:"center",justifyContent:"center"}}>
+              <Pressable onPress={()=>setSel(sel===i?null:i)} style={{position:"absolute",left:p.x*scale-5*scale,top:p.y*scale-5*scale,width:10*scale,height:10*scale,borderRadius:5*scale,backgroundColor:"#fff",borderWidth:2*scale,borderColor:BLUE,alignItems:"center",justifyContent:"center"}}>
                 <View style={{width:4*scale,height:4*scale,borderRadius:2*scale,backgroundColor:BLUE}} />
               </Pressable>
             </React.Fragment>
@@ -137,31 +145,12 @@ export default function Simulator({ trips, holidays }: any) {
           const ang = tr.pos.ang + (tr.toGobaa ? 0 : 180);
           const col = tr.toGobaa ? BLUE : RED;
           return (
-            <View key={i} style={{position:"absolute",left:x*scale-15*scale,top:y*scale-8*scale,width:30*scale,height:16*scale,backgroundColor:col,borderRadius:6*scale,borderWidth:2*scale,borderColor:"#fff",flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:4*scale,transform:[{rotate:ang+"deg"}]}}>
-              <View style={{width:9*scale,height:6*scale,borderRadius:3*scale,backgroundColor:"#fff"}} />
-              <View style={{width:0,height:0,borderTopWidth:3*scale,borderBottomWidth:3*scale,borderLeftWidth:6*scale,borderTopColor:"transparent",borderBottomColor:"transparent",borderLeftColor:"#fff"}} />
+            <View key={i} style={{position:"absolute",left:x*scale-12*scale,top:y*scale-5*scale,width:24*scale,height:10*scale,backgroundColor:col,borderRadius:5*scale,borderWidth:1.5*scale,borderColor:"#fff",flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:3*scale,transform:[{rotate:ang+"deg"}]}}>
+              <View style={{width:7*scale,height:4*scale,borderRadius:2*scale,backgroundColor:"#fff"}} />
+              <View style={{width:0,height:0,borderTopWidth:2*scale,borderBottomWidth:2*scale,borderLeftWidth:5*scale,borderTopColor:"transparent",borderBottomColor:"transparent",borderLeftColor:"#fff"}} />
             </View>
           );
         })}
-      </View>
-      <View style={{marginHorizontal:16,backgroundColor:"#fff",borderRadius:16,padding:16,minHeight:110}}>
-        {sel===null ? (
-          <Text style={{color:"#456",textAlign:"center",fontSize:15}}>اضغط على اسم أي محطة باش تشوف التوقيت في الاتجاهين</Text>
-        ) : (
-          <View>
-            <Text style={{color:NAVY,fontWeight:"bold",fontSize:18,textAlign:"center",marginBottom:10}}>{ST[sel]}</Text>
-            <View style={{flexDirection:"row",justifyContent:"space-between"}}>
-              <View style={{flex:1,alignItems:"center"}}>
-                <Text style={{color:RED,fontWeight:"bold",marginBottom:6}}>اتجاه تونس</Text>
-                {nextTimes("to-tunis",sel).map((x:any,i:number)=>(<Text key={i} style={{fontSize:16,color:NAVY}}>{fmt(x.m)} · {x.n}</Text>))}
-              </View>
-              <View style={{flex:1,alignItems:"center"}}>
-                <Text style={{color:BLUE,fontWeight:"bold",marginBottom:6}}>اتجاه القباعة المدينة</Text>
-                {nextTimes("to-gobaa",sel).map((x:any,i:number)=>(<Text key={i} style={{fontSize:16,color:NAVY}}>{fmt(x.m)} · {x.n}</Text>))}
-              </View>
-            </View>
-          </View>
-        )}
       </View>
     </ScrollView>
   );
