@@ -4,7 +4,7 @@ import { View, Text, Pressable, ScrollView, useWindowDimensions } from "react-na
 const ST = ["تونس","السيدة المنوبية","الملاسين","الروضة","باردو","البرطال","منوبة","حي البرتقال","القباعة","القباعة المدينة"];
 const SHORT = ["تونس","السيدة","الملاسين","الروضة","باردو","البرطال","منوبة","البرتقال","القباعة","القباعة المدينة"];
 const CUM = [0,4,6,8,14,19,21,23,25,29];
-const CAP: [number,number][] = [[0,34],[0,34],[0,-34],[-54,0],[-54,0],[-54,0],[-54,0],[-48,30],[0,-34],[18,-44]];
+const CAP: [number,number][] = [[0,34],[0,34],[0,-34],[-54,14],[-54,0],[-54,0],[-64,-12],[-24,-40],[0,-34],[18,-44]];
 const BLUE = "#0057d9", RED = "#e30613", NAVY = "#0b2a5b";
 
 function mins(s: string) { const p = s.split(":"); return (+p[0]) * 60 + (+p[1]); }
@@ -140,8 +140,8 @@ export default function Simulator({ trips, holidays }: any) {
                 </View>
                 )}
               </Pressable>
-              <Pressable onPress={()=>setSel(sel===i?null:i)} style={{position:"absolute",left:p.x*scale-5*scale,top:p.y*scale-5*scale,width:10*scale,height:10*scale,borderRadius:5*scale,backgroundColor:"#fff",borderWidth:2*scale,borderColor:BLUE,alignItems:"center",justifyContent:"center"}}>
-                <View style={{width:4*scale,height:4*scale,borderRadius:2*scale,backgroundColor:BLUE}} />
+              <Pressable onPress={()=>setSel(sel===i?null:i)} style={{position:"absolute",left:p.x*scale-(i===0||i===9?8:5)*scale,top:p.y*scale-(i===0||i===9?8:5)*scale,width:(i===0||i===9?16:10)*scale,height:(i===0||i===9?16:10)*scale,borderRadius:(i===0||i===9?8:5)*scale,backgroundColor:(i===0||i===9)?"#0a8a3a":"#fff",borderWidth:2*scale,borderColor:"#0a8a3a",alignItems:"center",justifyContent:"center"}}>
+                <View style={{width:4*scale,height:4*scale,borderRadius:2*scale,backgroundColor:(i===0||i===9)?"#fff":"#0a8a3a"}} />
               </Pressable>
             </React.Fragment>
           );
