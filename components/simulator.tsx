@@ -77,7 +77,7 @@ export default function Simulator({ trips, holidays }: any) {
           const travelEnd = seq[i+1].m - 0.5;
           const r = t>=travelEnd ? 1 : Math.max(0,(t-seq[i].m)/Math.max(0.1,travelEnd-seq[i].m));
           f = (CUM[seq[i].idx] + (CUM[seq[i+1].idx]-CUM[seq[i].idx])*r)/29;
-          from = seq[i].idx; to = seq[i+1].idx; arr = seq[i+1].m; stopped = r>=1;
+          from = seq[i].idx; to = seq[i+1].idx; arr = seq[i+1].m; stopped = r>=1; if (stopped) { if (i+2<=9) { from = seq[i+1].idx; to = seq[i+2].idx; arr = seq[i+2].m; } else { from = seq[i+1].idx; to = seq[i+1].idx; } }
           break;
         }
       }
